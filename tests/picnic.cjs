@@ -9,17 +9,19 @@ const fs = require('node:fs');
   p.on('pageerror', (err) => errors.push(err.message));
   p.setDefaultTimeout(7500);
   const url = require('node:url').pathToFileURL(process.cwd() + '/index.html').href;
-  // Observe real playback, including cancellation, without substituting a voice.
+  // No browser TTS is available. Listen for actual Web Audio playback offline.
   await p.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { value: undefined });
     window.spoken = [];
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    const speak = synth.speak.bind(synth);
-    synth.speak = (u) => {
-      u.addEventListener('start', () => spoken.push([u.voice?.name, u.text]));
-      speak(u);
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      queueMicrotask(() => {
+        const scene = document.querySelector('#picnic');
+        const text = scene.querySelector('.reading h2, .reading.picnicClue, .bubbleChoice.reading');
+        spoken.push([scene.dataset.speaking, text?.innerText, this.buffer.duration]);
+      });
     };
-    synth.getVoices();
   });
   const click = (a) =>
     p
@@ -29,24 +31,21 @@ const fs = require('node:fs');
   await p.goto(url);
   await click('start');
   await click('mini-1');
-  const localVoice = await p.evaluate(() =>
-    speechSynthesis?.getVoices().some((v) => v.localService && /^en\b/i.test(v.lang)),
-  );
-  if (localVoice) {
-    await p.waitForFunction(() => spoken.length === 1);
-    assert.match(await p.evaluate(() => spoken[0][1]), /Upper Barrakka/);
-  }
+  await p.waitForFunction(() => spoken.length === 1);
+  assert.equal(await p.evaluate(() => spoken[0][0]), 'lea');
+  assert.match(await p.evaluate(() => spoken[0][1]), /Upper Barrakka/);
+  await p.waitForSelector('#picnic[data-jaw=open]');
   await click('begin');
   assert.equal(await p.locator('.panel').count(), 0);
-  if (localVoice) await p.waitForFunction(() => document.querySelector('#picnic').dataset.speaking);
+  await p.waitForFunction(() => document.querySelector('#picnic').dataset.speaking);
   await click('pause');
   assert.ok(await p.evaluate(() => !document.querySelector('#picnic').dataset.speaking));
   await click('close');
   const count = await p.evaluate(() => spoken.length);
   await click('listen');
-  if (localVoice) {
+  {
     await p.waitForFunction((n) => spoken.length > n, count);
-    await p.waitForFunction(() => !speechSynthesis.speaking && !speechSynthesis.pending, null, {
+    await p.waitForFunction(() => !document.querySelector('#picnic').dataset.speaking, null, {
       timeout: 22000,
     });
     assert.equal(await p.evaluate(() => spoken.length), count + 1, 'Replay should stop after the question');
@@ -72,9 +71,9 @@ const fs = require('node:fs');
     assert.equal(await p.locator('#picnic .gardenCast [role=img]').count(), 2);
     assert.equal(await p.locator('.draggable').count(), 0);
     if (!i) {
-      if (localVoice) await click('sound');
+      await click('sound');
       await click('answer-' + (key + 1));
-      if (localVoice) {
+      {
         await p.waitForSelector('.bubbleChoice.reading');
         assert.equal(await p.locator('.bubbleChoice.reading').getAttribute('data-do'), 'answer-' + (key + 1));
         assert.ok(
@@ -88,6 +87,13 @@ const fs = require('node:fs');
           return scene.dataset.speaking === scene.dataset.asks;
         });
         assert.match(await p.evaluate(() => spoken.at(-1)[1]), /Try again/);
+        assert.deepEqual(
+          await p.evaluate(() => spoken.slice(-2).map(([person]) => person)),
+          await p.evaluate(() => {
+            const asks = document.querySelector('#picnic').dataset.asks;
+            return [asks === 'lea' ? 'sam' : 'lea', asks];
+          }),
+        );
         console.log('Reply and feedback', await p.evaluate(() => spoken.slice(-2)));
       }
     }
@@ -119,13 +125,10 @@ const fs = require('node:fs');
     }
     await click('answer-' + key);
     await p.waitForSelector('.speechBalloon.win');
-    if (!i && localVoice) {
+    if (!i) {
       await p.waitForSelector('.gardenReplies .reading');
       const selected = await p.locator('.gardenReplies h2').innerText();
-      assert.equal(
-        await p.evaluate(() => spoken.at(-1)[1]),
-        selected.replace(/€(\d+)/g, '$1 euros').replace(/ \/ /g, ' or '),
-      );
+      assert.equal(await p.evaluate(() => spoken.at(-1)[1]), selected);
       await click('sound');
     }
     await click('next');
@@ -139,12 +142,17 @@ const fs = require('node:fs');
   assert.equal(await p.locator('.gardenReplies').count(), 1);
   await click('pause');
   await click('home');
-  // Without speech support, all questions and answers must still be usable.
-  await p.evaluate(() => Object.defineProperty(window, 'speechSynthesis', { value: undefined }));
+  // A playback failure keeps text answers usable.
+  await p.evaluate(() => {
+    AudioBufferSourceNode.prototype.start = () => {
+      throw new Error('test playback failure');
+    };
+  });
   await click('start');
   await click('mini-1');
   await click('sound');
   await click('begin');
+  await p.waitForSelector('.voiceNote:not(:empty)');
   assert.match(await p.locator('.voiceNote').innerText(), /unavailable/);
   await click('answer-' + (await p.evaluate(() => current().key)));
   await p.waitForSelector('.speechBalloon.win');

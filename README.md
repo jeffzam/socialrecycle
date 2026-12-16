@@ -4,7 +4,7 @@ A bilingual Year 6 social studies adventure about buying less packaging, reusing
 
 ## Play offline
 
-Download [index.html](index.html) with the GitHub **Download raw file** button and open it in a modern browser. All artwork, type and sound effects are included. Optional English speech uses the voices available in your browser. The game works without a server or internet connection. Only the optional source links need internet access.
+Download [index.html](index.html) with the GitHub **Download raw file** button and open it in a modern browser. All artwork, type, sound effects and English dialogue are included. The game works without a server or internet connection. Only the optional source links need internet access.
 
 Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of the three mini-games. Each has its own save, score and report. Use the same anonymous player code across games if your teacher wants to compare your results. A blank field generates a code.
 
@@ -32,7 +32,9 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 Lea stands with her lunch box and Sam sits on the picnic table. Enter an optional player code and tap **Let’s have a picnic!** One character asks a question. Choose what the other character says from the list in their speech bubble. For bread and milk cartons, select a collection from the list. **Hint** gives a clue and records that help was requested.
 
-With English and sound enabled, the character asks the question aloud and waits. The list stays silent. The other character speaks only your chosen reply, then the first character gives feedback. If you need another try, choose again from the remaining replies. **Replay** repeats the question and any clue while you choose, or the completed exchange after a correct answer. The speaker at the top mutes or restores sound. The game prefers local English voices and uses two when available. Voice quality and offline availability depend on the device. All five tasks work without speech. Maltese is text only.
+[Listen to Lea and Sam discuss the jam jar](picnic-voices.mp3). Lea has a female British English voice and Sam has a male British English voice. The game plays the same recordings on every device. No voice packs or microphone are needed.
+
+With English and sound enabled, the character asks the question aloud and waits. The list stays silent. The other character speaks only your chosen reply, then the first character gives feedback. If you need another try, choose again from the remaining replies. **Replay** repeats the question and any clue while you choose, or the completed exchange after a correct answer. The speaker at the top mutes or restores sound. All five tasks work without speech. Maltese is text only.
 
 ### Harbour controls
 
@@ -60,6 +62,7 @@ Results are stored in the browser. Anyone with access to that browser can view o
 - [WasteServ Malta’s separation guide](https://www.wsm.com.mt/en/newguide) informs the grey or green bag, white bag, black bag, separate glass collection and electronic waste tasks. Check the guide for changes before future lessons.
 - [Avventura bir-Rota](https://joemicallef.com/roti/) inspired the chapter structure, movement and practice loop. Eco Quest Malta uses an original story, characters, artwork and code.
 - [Artwork prompts](ARTWORK.md) describe the embedded illustrations. The [Nunito typeface](https://github.com/google/fonts/tree/main/ofl/nunito) is embedded with its SIL Open Font License.
+- The 45 English dialogue clips were generated locally with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) using `bf_emma` for Lea and `bm_fable` for Sam. The game uses each character's name and English caption to find the corresponding MP3. Mouth movements follow the volume of the recording.
 
 ## Verification
 
@@ -69,6 +72,6 @@ Run `node tests/market.cjs` to check the animated walk, keyboard movement, tap-t
 
 Run `node tests/harbour.cjs` to check arrow steering, manual collection, pause, five display sizes and resuming a selected item.
 
-Run `node tests/picnic.cjs` to check the silent reply list, selected answers, English playback on devices with local voices, mute, replay, saved hints, practice and the text fallback.
+Run `node tests/picnic.cjs` to check the silent reply list, selected answers, offline English playback, mute, replay, saved hints, practice and the text fallback. Run `node tests/picnic-voices.cjs` to check every character and caption against the embedded recordings and decode all 45 clips.
 
 Run `node tests/picnic-motion.cjs` to check gestures for both speakers, the ten-second movement interval across questions, pause and reduced motion.
