@@ -4,7 +4,7 @@ A bilingual Year 6 social studies adventure about buying less packaging, reusing
 
 ## Play offline
 
-Download [index.html](index.html) with the GitHub **Download raw file** button and open it in a modern browser. All artwork, type and sound are included. The game works without a server or internet connection. Only the optional source links need internet access.
+Download [index.html](index.html) with the GitHub **Download raw file** button and open it in a modern browser. All artwork, type and sound effects are included. Optional English speech uses the voices available in your browser. The game works without a server or internet connection. Only the optional source links need internet access.
 
 Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of the three mini-games. Each has its own save, score and report. Use the same anonymous player code across games if your teacher wants to compare your results. A blank field generates a code.
 
@@ -24,9 +24,17 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 - Find the loose fruit first. Collect an orange from each of the three stalls to complete one scored task. Check marks show the stalls already visited.
 - Pick up the peel and take it to a collection point. Choose **Sort** or tap a destination. Use the same waste separation rules as at the picnic and harbour.
 
-### Picnic and harbour controls
+### Picnic Patrol
 
-At the picnic, choose a guide and answer the lunch and waste questions. At sea, Lea and Sam ride together. You see the luzzu from behind.
+![Lea and Sam discussing how to reuse a jam jar at Upper Barrakka Gardens](picnic-preview.jpg)
+
+Lea stands with her lunch box and Sam sits on the picnic table. Enter an optional player code and tap **Let’s have a picnic!** Read the question in one character’s speech bubble, then choose a reply in the other. You can also drag the bread or carton onto a collection in the reply bubble. **Hint** gives a clue and records that help was requested.
+
+With English and sound enabled, the game reads the dialogue and highlights each reply as it is spoken. Choose **Replay** to hear it again. The speaker at the top mutes or restores sound. The game prefers local English voices and uses two when available. Voice quality and offline availability depend on the device. All five tasks work without speech. Maltese is text only.
+
+### Harbour controls
+
+At sea, Lea and Sam ride together. You see the luzzu from behind.
 
 - The boat cruises forward. Hold **↑** to accelerate, **↓** to brake, and **← / →** to turn. On a touch screen, hold the matching on-screen arrows. With reduced motion enabled, use **↑** to move forward.
 - Tap any floating item or press **Space** or **Collect** to take the highlighted one. If you sail past an item, it will reappear ahead. Only your selections count.
@@ -58,3 +66,5 @@ With Node.js, Playwright and Google Chrome available, run `node tests/journey.cj
 Run `node tests/market.cjs` to check the animated walk, keyboard movement, tap-to-walk, pickup, pause during a reach and on-screen controls at five sizes.
 
 Run `node tests/harbour.cjs` to check arrow steering, manual collection, pause, five display sizes and resuming a selected item.
+
+Run `node tests/picnic.cjs` to check the speech bubbles, English playback on devices with local voices, mute, replay, drag, saved hints, practice and the text fallback.

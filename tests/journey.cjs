@@ -104,10 +104,10 @@ const { chromium } = require('playwright'),
           await click('replace');
           await click('setup');
         }
-        if (game === 1) await click('pick-lea');
+        if (game === 1) await shot('welcome');
         await p.fill('#code', 'Blue7');
         await click('begin');
-        await click('go');
+        if (game === 2) await click('go');
       }
       for (let i = 0; i < count; i++) {
         if (!game) {
