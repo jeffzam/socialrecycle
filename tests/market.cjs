@@ -14,9 +14,18 @@ const { chromium } = require('playwright'),
       .last()
       .click();
   await click('start');
+  await click('mini-0');
+  await click('pick-lea');
   await click('begin');
   await click('go');
   await p.waitForSelector('[data-action=idle]');
+  const standby = await p.evaluate(() => run.street.friend);
+  await click('hint');
+  await p.waitForSelector('[data-talk=ask]');
+  await p.waitForFunction(() => run.street.friend !== 693);
+  await click('opinion');
+  await click('thanks');
+  await p.waitForFunction(() => run.street.friend === 693);
   const initial = await p.evaluate(() => run.street.x);
   await p.keyboard.down('ArrowLeft');
   await p.waitForTimeout(540);
@@ -27,6 +36,7 @@ const { chromium } = require('playwright'),
   await p.waitForSelector('[data-action=walking]');
   await p.waitForSelector('[data-action=idle]');
   assert.equal(await p.evaluate(() => run.answers.length), 0);
+  assert.equal(await p.evaluate(() => run.street.friend), standby);
   await p.mouse.click(580, 510);
   await p.waitForSelector('[data-action=idle]');
   const spot = await p.evaluate(() => run.options.indexOf(0));

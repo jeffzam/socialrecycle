@@ -45,6 +45,10 @@ const { chromium } = require('playwright'),
       await click('lang-mt');
     }
     await click('start');
+    assert.equal(await p.locator('.gameCard').count(), 3);
+    await shot('games');
+    await click('mini-0');
+    assert.equal(await loc('begin').isDisabled(), true);
     await click('pick-sam');
     await p.fill('#code', 'Blue7');
     await click('begin');
@@ -75,6 +79,7 @@ const { chromium } = require('playwright'),
         assert.equal(await p.evaluate(() => run.orangeStops.length), 1);
         await p.reload();
         await click('start');
+        await click('mini-0');
         await click('resume');
         const fruit = await p
           .locator('.offer:enabled')
@@ -84,102 +89,156 @@ const { chromium } = require('playwright'),
         assert.deepEqual(await p.evaluate(() => run.orangeStops.slice().sort()), [0, 1, 2]);
       }
     }
-    let dragged = false;
-    for (let i = 0; i < 18; i++) {
-      if (i === 5 || i === 10) await click('go');
-      if (i >= 10) {
-        await p.waitForSelector('#boat');
-        if (i === 10) {
-          await shot('sea');
-          await p.keyboard.press('ArrowLeft');
-        } else if (i === 11) await click('right');
-        else if (i === 12) await click('collect1');
-        else await click('collect0');
-        await p.waitForSelector('.bin');
-      }
-      const [key, isSort] = await p.evaluate(() => [current().key, !current().options]);
-      if (i === 0) {
-        await click('hint');
-        await click('pause');
-        await click('guide');
-        await click('pause');
-        await click('home');
-        await p.reload();
-        await click('start');
-        await click('resume');
-        assert.equal(await p.evaluate(() => run.hint), true);
-      }
-      if (i < 5) {
-        assert.equal(await p.locator('#market').getAttribute('data-leader'), i % 2 ? 'lea' : 'sam');
-        if (i === 2) await shot('market');
-        await marketAnswer(i, i === 1);
-      } else {
-        if (i === 15) await click('answer-' + ((key + 1) % (isSort ? 5 : 3)));
 
-        if (i === 10) await shot('bin');
-        if (!mt && isSort && !dragged) {
-          await p.locator('.draggable').dragTo(loc('answer-' + key));
-          dragged = true;
-        } else await click('answer-' + key);
-      }
-      await p.waitForSelector('.feedback.win');
-      if (i === 10) await shot('hit');
-      if (i === 3) {
-        await p.reload();
-        await click('start');
-        await click('resume');
-      }
-      await click('next');
-    }
-    await shot('end');
-    assert.deepEqual(
-      await p.evaluate(() => [
-        total(run),
-        run.answers.length,
-        run.best,
-        records.length,
-        run.answers.filter((x) => x.hint).length,
-      ]),
-      [16, 18, 13, 1, 1],
-    );
+    const files = [];
     async function download(a) {
       const wait = p.waitForEvent('download');
       await click(a);
       return fs.readFileSync(await (await wait).path(), 'utf8');
     }
-    const file = await download('report');
-    assert.equal(JSON.parse(file).answers.length, 18);
-    await p.locator('summary').click();
-    if (!mt)
-      await p.pdf({
-        path: 'tmp/print.pdf',
-        format: 'A4',
-        margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
-      });
-    await click('practice');
-    assert.equal(await p.evaluate(() => run.order.length), 2);
-    await click('go');
-    await marketAnswer(0, false);
-    await click('next');
-    await click('go');
-    await click('collect0');
-    await p.waitForSelector('.bin');
-    await click('answer-' + (await p.evaluate(() => current().key)));
-    await click('next');
-    await click('home');
+    for (let game = 0; game < 3; game++) {
+      const count = [5, 5, 8][game];
+      if (game) {
+        await click('mini-' + game);
+        if (game === 2) {
+          await click('replace');
+          await click('setup');
+        }
+        if (game === 1) await click('pick-lea');
+        await p.fill('#code', 'Blue7');
+        await click('begin');
+        await click('go');
+      }
+      for (let i = 0; i < count; i++) {
+        if (!game) {
+          assert.equal(await p.locator('#market').getAttribute('data-leader'), 'sam');
+          if (!i) {
+            assert.equal(await p.locator('.seller').count(), 3);
+            await click('hint');
+            await click('opinion');
+            await shot('chat');
+            await click('thanks');
+            await click('pause');
+            await click('guide');
+            await click('pause');
+            await click('home');
+            // Starting another game must leave the market save intact.
+            await click('start');
+            await click('mini-2');
+            await click('begin');
+            await click('go');
+            await click('pause');
+            await click('home');
+            await p.reload();
+            await click('start');
+            await click('mini-0');
+            await click('resume');
+            assert.equal(await p.evaluate(() => run.hint), true);
+          }
+          if (i === 2) await shot('market');
+          await marketAnswer(i, i === 1);
+        } else {
+          if (game === 2) {
+            assert.equal(await p.locator('.debris').count(), count - i);
+            let picked;
+            if (i === 0) {
+              await shot('sea');
+              const el = p.locator('.debris').nth(1);
+              picked = Number(await el.getAttribute('data-id'));
+              const box = await el.boundingBox();
+              if (mt) await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+              else await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            } else {
+              picked = Number(await p.locator('.target').getAttribute('data-id'));
+              if (i === 1) await p.keyboard.press('Space');
+              else await click('collect');
+            }
+            await p.waitForSelector('.bigFind');
+            assert.equal(await p.evaluate(() => tasks.indexOf(current())), picked);
+            assert.ok((await p.locator('.bigFind').boundingBox()).width > 98);
+            if (i === 0) await shot('bin');
+          }
+          const key = await p.evaluate(() => current().key);
+          if (game === 2 && i === 5) await click('answer-' + ((key + 1) % 5));
+          if (game === 2 && !mt && !i) await p.locator('.draggable').dragTo(loc('answer-' + key));
+          else await click('answer-' + key);
+        }
+        await p.waitForSelector('.feedback.win');
+        if (i === 3 && !game) {
+          await p.reload();
+          await click('start');
+          await click('mini-0');
+          await click('resume');
+        }
+        await click('next');
+      }
+      await shot('end' + game);
+      assert.deepEqual(
+        await p.evaluate(() => [
+          total(run),
+          run.answers.length,
+          run.best,
+          records.length,
+          run.answers.filter((x) => x.hint).length,
+        ]),
+        [
+          [4, 5, 3, 1, 1],
+          [5, 5, 5, 2, 0],
+          [7, 8, 5, 3, 0],
+        ][game],
+      );
+      const file = await download('report');
+      const data = JSON.parse(file);
+      files.push(file);
+      assert.equal(data.answers.length, count);
+      assert.equal(new Set(data.answers.map((a) => a.id)).size, count);
+      await p.locator('summary').click();
+      if (!mt && game === 2)
+        await p.pdf({
+          path: 'tmp/print.pdf',
+          format: 'A4',
+          margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
+        });
+      if (game === 2) {
+        await click('practice');
+        assert.equal(await p.evaluate(() => run.order.length), 1);
+        await click('go');
+        await click('collect');
+        await click('answer-' + (await p.evaluate(() => current().key)));
+        await click('next');
+        assert.equal(await p.evaluate(() => records.length), 3);
+        await click('home');
+      } else {
+        await click('start');
+      }
+    }
+    const file = files[0];
     await click('teacher');
     await shot('teacher');
     assert.equal((await download('csv')).trim().split('\n').length, 19);
     await p.locator('#modal details').last().locator('summary').click();
     const copy = p.waitForEvent('download');
-    await p.locator('[data-do^=savecopy]').click();
+    await p.locator('[data-do^=savecopy]:visible').click();
     assert.equal(fs.readFileSync(await (await copy).path(), 'utf8'), file);
     await click('clear');
     await click('erase');
     const json = (s) => ({ name: 'report.json', mimeType: 'application/json', buffer: Buffer.from(s) });
-    await p.setInputFiles('#files', [json(file), json(file), json('{}'), ...(report ? [json(report)] : [])]);
+    const combined = {
+      ...JSON.parse(file),
+      uid: '1234567890123-abc',
+      answers: files.flatMap((f) => JSON.parse(f).answers),
+    };
+    const partial = { ...combined, uid: '1234567890123-bad', answers: combined.answers.slice(1, 6) };
+    await p.setInputFiles('#files', [
+      ...files.map(json),
+      json(JSON.stringify(combined)),
+      json(JSON.stringify(partial)),
+      json(file),
+      json('{}'),
+      ...(report ? [json(report)] : []),
+    ]);
     await p.waitForFunction(() => !!document.querySelector('[role=status]').textContent);
-    assert.equal(await p.evaluate(() => records.length), mt ? 2 : 1);
+    assert.equal(await p.evaluate(() => records.length), mt ? 5 : 4);
     assert.deepEqual(errors, []);
     report = file;
     console.log('PASS', mt ? 'Malti / touch' : 'English / desktop', await p.innerText('[role=status]'));
