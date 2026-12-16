@@ -2107,9 +2107,12 @@
         background: #ffcdc4;
       }
       .bubbleChoice:enabled:is(:hover, :focus-visible, .over) {
+        translate: none;
         background: #fff29f;
       }
       .bubbleChoice.reading {
+        opacity: 1;
+        text-decoration: none;
         background: #ffefac;
         outline: 3px solid #fe9126;
       }
@@ -2397,18 +2400,41 @@
       }
 
       /* Closed and partly open mouth drawings share the portrait's coordinate system. */
-      .gardenCast .mouth {
-        position: absolute;
-        inset: 0;
+      #picnic {
+        overflow-anchor: none;
+      }
+      #picnic button:hover {
+        translate: none;
+      }
+      .gardenCast {
+        contain: paint;
+      }
+      .gardenCast .pose {
+        display: block;
         width: 100%;
         height: 100%;
+        overflow: visible;
+      }
+      .gardenCast .mouth {
+        opacity: 1;
+      }
+      .gardenCast .mouth .jaw,
+      .gardenCast .eyelids {
         opacity: 0;
       }
+      .gardenCast .eyelids.blink {
+        opacity: 1;
+      }
+      .gardenCast .pose * {
+        pointer-events: none;
+      }
+
       #picnic[data-speaking='lea'] .standing .mouth,
       #picnic[data-speaking='sam'] .seated .mouth {
         animation: syllables 0.93s steps(1, end) infinite;
       }
-      .mouth .jaw {
+      #picnic[data-speaking='lea'] .standing .jaw,
+      #picnic[data-speaking='sam'] .seated .jaw {
         animation: jawPose 0.47s steps(1, end) infinite;
       }
       @keyframes syllables {
@@ -2565,12 +2591,6 @@
         }
       }
 
-      .picnicQuestion .draggable {
-        animation: none;
-      }
-      .picnicQuestion .draggable:hover {
-        filter: drop-shadow(0 0 7px #fc9726);
-      }
       @media (max-height: 440px) and (min-aspect-ratio: 6/5) {
         .gardenTalk .dialogueTools .pill {
           padding: 1px 8px;
@@ -3167,7 +3187,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         return '<div class="scene" style="--scene:var(--' + scene + ')"></div><div class="shade"></div>';
       }
       function render() {
-        picnic?.stop();
+        if (picnic) picnic.dispose();
+        else picnicTime = 0;
         picnic = null;
         stopBoat();
         marketGame?.dispose();
@@ -3323,8 +3344,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             'Agħżel logħba. Fis-suq agħfas fuq prodott jew uża ← → u l-ispazju. Sejjaħ lil min hu miegħek għal parir.',
           ),
           t(
-            'At the picnic, tap a reply in a speech bubble. The speaker button repeats the English dialogue. You can also drag an item to its destination.',
-            'Fil-piknik agħfas fuq tweġiba fil-bużżieqa tad-djalogu. Tista’ wkoll iġġorr l-oġġett fejn għandu jmur.',
+            'At the picnic, pick a reply from the list. The other character will say your choice aloud when English sound is on.',
+            'Fil-piknik agħżel tweġiba mil-lista. Il-karattru l-ieħor jgħid it-tweġiba li tagħżel jekk il-ħoss ikun mixgħul bl-Ingliż.',
           ),
           t(
             'At sea, steer with ← →, speed up with ↑ and brake with ↓. Tap any item or press Space for the highlighted one. Then sort it.',
@@ -3467,6 +3488,214 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       // Picnic Patrol uses the same answer IDs, first attempts and hints as the reports.
       let picnic = null;
+      // The two illustrations use a common coordinate system. Clip articulated parts
+      // at their joints so a sleeve, shoe or hand can move independently of the furniture.
+      let picnicTime = 0;
+      function animatePicnic(scene) {
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        const art = getComputedStyle(document.documentElement);
+        function figure(name, box, compose) {
+          const container = scene.querySelector(name === 'lea' ? '.standing' : '.seated');
+          const source = art.getPropertyValue('--' + name + 'Picnic').match(/data:image[^"')]+/)[0];
+          const mouth = container.querySelector('.mouth').innerHTML;
+          let defs =
+            '<image id="' +
+            name +
+            'Art" x="' +
+            box[0] +
+            '" width="' +
+            box[1] +
+            '" height="1024" href="' +
+            source +
+            '"/>';
+          let count = 0;
+          function cut(path, body = '<use href="#' + name + 'Art"/>') {
+            const id = name + 'Piece' + count++;
+            defs += '<clipPath id="' + id + '"><path clip-rule="evenodd" d="' + path + '"/></clipPath>';
+            return '<g clip-path="url(#' + id + ')">' + body + '</g>';
+          }
+          const joint = (key, parts) => '<g data-joint="' + key + '">' + parts + '</g>';
+          const outside = (path) => 'M0 0H1540V1024H0Z ' + path;
+          const eyelids =
+            name === 'lea'
+              ? '<path fill="#de8043" d="M266 127 Q277 110 296 114L300 126Q284 137 266 127M317 115L320 103L327 100L329 116L317 120Z"/><path fill="none" stroke="#35170e" stroke-width="3.6" d="M265 126Q284 134 297 122M316 115Q323 119 330 111"/>'
+              : '<path fill="#e68a50" d="M1005 145Q1017 138 1037 152L1035 159H1006ZM969 143L978 137L986 142L984 156L970 154Z"/><path fill="none" stroke="#37180e" stroke-width="3.5" d="M1007 151 Q1021 162 1036 153M970 147Q977 156 985 149"/>';
+          const face = '<g class="mouth">' + mouth + '</g><g class="eyelids">' + eyelids + '</g>';
+          const body = compose(cut, joint, outside, face);
+          container.innerHTML =
+            '<svg class="pose" aria-hidden="true" viewBox="' +
+            box[0] +
+            ' 0 ' +
+            box[1] +
+            ' 1024"><defs>' +
+            defs +
+            '</defs>' +
+            body +
+            '</svg>';
+          container.style.backgroundImage = 'none';
+          const joints = {};
+          for (const g of container.querySelectorAll('[data-joint]')) joints[g.dataset.joint] = g;
+          return (key, x, y, angle) => {
+            const next = 'rotate(' + angle.toFixed(2) + ' ' + x + ' ' + y + ')';
+            if (joints[key].getAttribute('transform') !== next) joints[key].setAttribute('transform', next);
+          };
+        }
+        const lea = figure('lea', [0, 590], (cut, joint, outside, face) => {
+          const head = 'M0 0H590V201H305L295 209L253 199L196 197L184 225L155 240L140 260L123 275L122 288H0Z';
+          const arm = 'M382 341Q376 357 380 378L381 397L590 399V189H430L399 328Z';
+          const hand = 'M448 268L474 297H590V193H448Z';
+          const upper = 'M0 0H590V402L374 401L346 410L309 434L279 453L233 444L227 468L200 453L188 517H0Z';
+          const waist = cut('M155 527L197 450L245 413L330 382L363 396L404 533L430 1024H0V527Z');
+          const torso = cut(upper, cut(outside(head), cut(outside(arm))));
+          const elbow =
+            '<path d="M373 353Q369 378 386 389Q397 395 409 376L396 334Z" fill="#df8043" stroke="#351808" stroke-width="2.7"/>';
+          const neck = '<path d="M253 191L300 187L299 213L253 210Z" fill="#ca6734"/>';
+          const wrist = '<ellipse cx="463" cy="282" rx="15" ry="13" fill="#dd803d"/>';
+          const gesture = joint('elbow', cut(arm, cut(outside(hand))) + wrist + joint('wrist', cut(hand)));
+          return waist + joint('hip', elbow + neck + torso + joint('neck', cut(head) + face) + gesture);
+        });
+        const sam = figure('sam', [530, 1006], (cut, joint, outside, face) => {
+          const head = 'M880 0H1200V209H1095L1074 210L1063 226L1016 229L1011 221L968 224L880 213Z';
+          const arm =
+            'M700 222H884L898 347Q930 356 938 382L932 408L911 405L887 399L866 390L856 384L840 375L813 349L700 342Z';
+          const hand = 'M707 222H839L843 308L820 338L716 340Z';
+          const leg =
+            'M928 554Q936 511 971 520Q996 525 1017 562L999 571L1009 630L1007 649L989 709L985 790L1001 835L969 922H854V776L921 772L931 724L932 700L927 634L934 596Z';
+          const opening =
+            'M925 557Q929 514 972 516Q1006 519 1018 563L1000 577L1015 631L1011 661L993 722L1006 944H852V772L910 766L929 750L931 711L925 683L925 620L931 596Z';
+          const shoe = 'M858 770L934 762L991 773L1000 930H858Z';
+          // Continue the planks behind the moving shin.
+          const planks =
+            '<path d="M900 568H1007V597L912 594Z" fill="#98532b" stroke="#43240f" stroke-width="3"/><path d="M920 585L991 587" stroke="#d8954c" stroke-width="4"/><path d="M916 650L1034 654V707L920 704Z" fill="#62391f" stroke="#331907" stroke-width="3"/><path d="M917 652L1021 654V667L917 664Z" fill="#b17240"/><path d="M921 654L1012 656M921 659L989 662" stroke="#e6ac64" stroke-width="2"/><path d="M920 670L1020 675M948 694L1018 696" stroke="#452211" stroke-width="3"/>';
+          const fixed = cut(outside(head), cut(outside(arm), cut(outside(opening))));
+          const elbow =
+            '<path d="M902 349Q924 342 953 375Q943 406 929 406Q909 406 892 386Z" fill="#d77b40" stroke="#47200a" stroke-width="3"/>';
+          const neck = '<path d="M1006 214L1078 201L1069 232L1013 239Z" fill="#b96234"/>';
+          const knee =
+            '<path d="M922 556Q932 501 981 511L1034 548L1004 592L942 574L920 574Z" fill="#231b23"/><path d="M932 550Q947 511 978 521Q1005 528 1012 555L993 565L939 569Z" fill="#cc7038"/>';
+          const wrist = '<ellipse cx="830" cy="321" rx="17" ry="16" fill="#e68743"/>';
+          const gesture = joint('elbow', cut(arm, cut(outside(hand))) + wrist + joint('wrist', cut(hand)));
+          const swing = joint(
+            'knee',
+            cut(leg, cut(outside(shoe))) +
+              '<path d="M932 756L972 762L967 781L929 777Z" fill="#e1d4cc"/>' +
+              joint('ankle', cut(shoe)),
+          );
+          return planks + neck + elbow + knee + fixed + joint('neck', cut(head) + face) + gesture + swing;
+        });
+        let last = performance.now(),
+          frame,
+          voice = '',
+          started = 0,
+          accent = 0;
+        const levels = { lea: 0, sam: 0 };
+        const lids = scene.querySelectorAll('.eyelids');
+        function blink(el, phase) {
+          const closed = phase < 0.125;
+          if (closed !== el.classList.contains('blink')) el.classList.toggle('blink', closed);
+        }
+        // Smooth acceleration, a brief hold and a slower release.
+        function pulse(t, rise, hold, fall) {
+          return smooth(t / rise) * (1 - smooth((t - rise - hold) / fall));
+        }
+        function pose(now) {
+          const delta = Math.min(0.35, Math.max(0, (now - last) / 1000));
+          last = now;
+          if (!modal.open && !document.hidden) picnicTime += delta;
+          const t = picnicTime,
+            beat = Math.floor(t / 10),
+            age = t % 10;
+          if (scene.dataset.beat !== String(beat)) scene.dataset.beat = String(beat);
+          blink(lids[0], (t + 1.3) % 4.85);
+          blink(lids[1], (t + 3.1) % 5.63);
+          const speaking = scene.dataset.speaking || '';
+          if (speaking !== voice) {
+            voice = speaking;
+            started = t;
+            accent = 0;
+          }
+          const elapsed = t - started;
+          accent *= Math.exp(-delta * 6);
+          for (const name of ['lea', 'sam']) {
+            const active = voice === name;
+            levels[name] = mix(levels[name], active ? 1 : 0, 1 - Math.exp(-delta * (active ? 12 : 5)));
+          }
+          const a = levels.lea,
+            b = levels.sam;
+          const phrase = (elapsed + 0.07 * Math.sin(3 * t)) % 2.85;
+          const stress =
+            0.22 +
+            0.56 * pulse(phrase, 0.32, 0.11, 0.61) +
+            0.37 * pulse(phrase - 1.21, 0.19, 0.09, 0.63) +
+            accent * 0.24;
+          const idle = beat > 0 ? pulse(age, 0.57, 0.45, 1.15) : 0;
+          const lean = beat % 2 === 0 ? idle : 0,
+            relax = beat % 2 === 1 ? idle : 0;
+          const second = beat > 0 ? pulse(age - 0.8, 0.36, 0.15, 0.65) : 0;
+          const breath = Math.sin(t * 1.52);
+          lea('hip', 282, 425, 0.32 * breath + 2.35 * lean + 0.8 * a);
+          lea(
+            'neck',
+            276,
+            197,
+            0.8 * Math.sin(t * 1.14) + 2.5 * a * Math.sin(elapsed * 4.3) + 3.6 * relax - 2.7 * lean,
+          );
+          lea('elbow', 390, 367, -3 - 1.6 * breath - 20 * stress * a - 12 * lean - 5 * second);
+          lea(
+            'wrist',
+            462,
+            282,
+            3 +
+              1.6 * breath +
+              (4 + 14 * stress + 5 * Math.sin(6 * elapsed + 0.4)) * a +
+              16 * lean -
+              8 * second,
+          );
+          sam(
+            'neck',
+            1044,
+            219,
+            -0.65 * Math.sin(t * 1.27) + 2.3 * b * Math.sin(elapsed * 4.7) - 3.4 * lean + 2 * second,
+          );
+          sam(
+            'elbow',
+            918,
+            378,
+            4 + 1.8 * Math.sin(t * 1.52 + 0.8) + 20 * stress * b + 9 * relax + 6 * second,
+          );
+          sam(
+            'wrist',
+            830,
+            321,
+            -3 +
+              1.7 * Math.sin(t * 1.4) -
+              (3 + 13 * stress + 5 * Math.sin(6.6 * elapsed)) * b -
+              14 * relax +
+              5 * second,
+          );
+          const lift = beat % 2 === 1 ? pulse(age, 0.74, 0.36, 0.91) : 0;
+          const settle = beat % 2 === 1 ? pulse(age - 2.01, 0.36, 0, 0.54) : 0;
+          const swing = (beat % 4 === 1 ? 22 : 14) * lift - 2.8 * settle;
+          sam('knee', 968, 551, -swing - 1.4 * Math.sin(t * 1.94));
+          sam('ankle', 957, 773, 9 * lift - 4 * settle + 1.8 * Math.sin(t * 1.94 - 0.75));
+        }
+        function loop(now) {
+          frame = requestAnimationFrame(loop);
+          if (still.matches || modal.open || document.hidden) {
+            last = now;
+            return;
+          }
+          if (now - last >= 1000 / 40) pose(now);
+        }
+        if (!still.matches) pose(last);
+        frame = requestAnimationFrame(loop);
+        return {
+          stress: () => {
+            accent = 1;
+          },
+          dispose: () => cancelAnimationFrame(frame),
+        };
+      }
 
       function picnicScene(setup = false) {
         const intro = setup || screen === 'stage';
@@ -3502,11 +3731,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           '<svg class="mouth" aria-hidden="true" viewBox="0 0 590 1024"><path fill="#ea8a4c" d="M288 151L329 144L326 171L301 170Z"/><path fill="#c74a30" d="M294 154Q315 157 326 149Q322 171 294 154"/><path class="jaw" fill="#64191b" d="M294 154Q314 156 326 149Q323 166 294 154"/><path stroke="#451813" stroke-width="2.6" d="M292 153Q315 157 326 149" fill="none"/><path d="M308 162L318 162" stroke="#ffbf9a" stroke-width="1.5"/></svg>';
         scene.querySelector('.seated').innerHTML =
           '<svg class="mouth" aria-hidden="true" viewBox="530 0 1006 1024"><path fill="#e98a4f" d="M976 181L1019 182L1018 198L986 208L981 200Z"/><path fill="#d16b40" d="M979 186Q994 191 1017 186Q989 207 979 186"/><path class="jaw" fill="#59221d" d="M980 186Q994 191 1017 186Q988 202 980 186"/><path stroke="#3b160c" stroke-width="2.5" d="M979 186Q1000 192 1017 185" fill="none"/><path d="M988 197L996 196" stroke="#ffc792" stroke-width="2"/></svg>';
+        const gestures = animatePicnic(scene);
         const synth = window.speechSynthesis;
         let speech = [],
           generation = 0,
           utterance = null;
+        let cue;
         function stop() {
+          clearTimeout(cue);
           generation++;
           delete scene.dataset.speaking;
           scene.querySelectorAll('.reading').forEach((el) => el.classList.remove('reading'));
@@ -3517,7 +3749,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
         function read(lines = speech) {
           stop();
-          if (mt || !sound || modal.open) return;
+          if (modal.open) return;
+          // Text-only dialogue still cues the speaker's gestures.
+          if (!sound || mt) {
+            const cueLine = (i) => {
+              if (!lines[i]) {
+                delete scene.dataset.speaking;
+                return;
+              }
+              const [person, line] = lines[i];
+              scene.dataset.speaking = person;
+              cue = setTimeout(() => cueLine(i + 1), limit(line.length * 50, 950, 5000));
+            };
+            cueLine(0);
+            return;
+          }
           const token = generation;
           note.textContent = '';
           const unavailable = () => {
@@ -3556,6 +3802,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             u.lang = voice?.lang || 'en-GB';
             u.rate = 0.97;
             u.pitch = person === 'lea' ? 1.09 : 1;
+            u.onboundary = () => {
+              if (token === generation) gestures.stress();
+            };
             u.onstart = () => {
               if (token === generation) {
                 scene.dataset.speaking = person;
@@ -3607,12 +3856,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             note.textContent = '';
           }
         }
-        function showLines(asked = false) {
+        function showLines(asked = false, choice) {
           stop();
           if (intro) {
             const welcome = t(
-              'Welcome to Upper Barrakka Gardens! Let’s unpack our lunch. Can you pick a reply for each of us?',
-              'Merħba fil-Barrakka ta’ Fuq! Ejja noħorġu l-ikel. Tista’ tagħżel tweġiba għal kull wieħed minna?',
+              'Welcome to Upper Barrakka Gardens! When one of us asks a question, choose what the other person says from the list.',
+              'Merħba fil-Barrakka ta’ Fuq! Meta wieħed minna jistaqsi mistoqsija, agħżel mil-lista x’se jwieġeb il-karattru l-ieħor.',
             );
             const startText = t('Let’s have a picnic!', 'Ejja nagħmlu piknik!');
             talk.innerHTML = bubble(speaker, '<h2>' + welcome + '</h2>' + controls());
@@ -3632,10 +3881,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     '</small></label>'
                   : ''),
             );
-            speech = [
-              [speaker, welcome, talk.firstElementChild],
-              [listener, startText, replies.firstElementChild],
-            ];
+            speech = [[speaker, welcome, talk.firstElementChild]];
             syncSound();
             return;
           }
@@ -3684,7 +3930,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           talk.innerHTML = bubble(
             speaker,
             '<div class="picnicQuestion">' +
-              art(q.art, !won && !q.options ? 'draggable' : '') +
+              art(q.art) +
               '<h2>' +
               line +
               '</h2></div>' +
@@ -3692,8 +3938,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               controls(),
             won ? 'feedback win' : '',
           );
+          const replyText = (k) => (q.options ? tr(q.options[k]) : tr(bins[k][0]) + '. ' + tr(bins[k][1]));
           if (won) {
-            const said = q.options ? tr(q.options[q.key]) : tr(bins[q.key][0]) + ' · ' + tr(bins[q.key][1]);
+            const said = replyText(run.attempts.at(-1));
             replies.innerHTML = bubble(
               listener,
               '<h2>' +
@@ -3734,24 +3981,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             speech = [[speaker, line, talk.firstElementChild]];
             if (info) speech.push([speaker, info, talk.querySelector('.picnicClue')]);
             replies.querySelectorAll('.bubbleChoice').forEach((el, j) => {
-              const k = run.options[j];
-              el.disabled = run.attempts.includes(k);
-              if (!el.disabled)
-                speech.push([
-                  listener,
-                  q.options ? tr(q.options[k]) : tr(bins[k][0]) + '. ' + tr(bins[k][1]),
-                  el,
-                ]);
+              el.disabled = run.attempts.includes(run.options[j]);
             });
-            if (!q.options) drag();
           }
           const replay = scene.querySelector('[data-do=listen]');
           if (replay) replay.hidden = !sound;
-          if (miss || asked) read([[speaker, info, talk.querySelector('.picnicClue')]]);
+          // A retry voices only the selected reply, then the questioner's clue.
+          // Replay and resume never read the list or repeat a rejected answer.
+          if (miss && choice !== undefined) {
+            read([
+              [listener, replyText(choice), replies.querySelector('[data-do="answer-' + choice + '"]')],
+              [speaker, info, talk.querySelector('.picnicClue')],
+            ]);
+          } else if (asked) read([[speaker, info, talk.querySelector('.picnicClue')]]);
           else read();
         }
         showLines();
-        return { stop, read, syncSound, showLines };
+        return {
+          stop,
+          read,
+          syncSound,
+          showLines,
+          dispose() {
+            stop();
+            gestures.dispose();
+          },
+        };
       }
 
       function question() {
@@ -3856,12 +4111,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           chime('try');
         }
         app.querySelector('nav').outerHTML = toolbar(true);
-        feedback();
+        feedback(false, i);
         checkpoint();
       }
-      function feedback(asked = false) {
+      function feedback(asked = false, choice) {
         if (picnic) {
-          picnic.showLines(asked);
+          picnic.showLines(asked, choice);
           return;
         }
         if (marketGame) {

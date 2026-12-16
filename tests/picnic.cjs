@@ -33,9 +33,8 @@ const fs = require('node:fs');
     speechSynthesis?.getVoices().some((v) => v.localService && /^en\b/i.test(v.lang)),
   );
   if (localVoice) {
-    await p.waitForFunction(() => spoken.length >= 2, null, { timeout: 22000 });
+    await p.waitForFunction(() => spoken.length === 1);
     assert.match(await p.evaluate(() => spoken[0][1]), /Upper Barrakka/);
-    console.log('English playback', await p.evaluate(() => spoken.map((entry) => entry[0])));
   }
   await click('begin');
   assert.equal(await p.locator('.panel').count(), 0);
@@ -45,7 +44,13 @@ const fs = require('node:fs');
   await click('close');
   const count = await p.evaluate(() => spoken.length);
   await click('listen');
-  if (localVoice) await p.waitForFunction((n) => spoken.length > n, count);
+  if (localVoice) {
+    await p.waitForFunction((n) => spoken.length > n, count);
+    await p.waitForFunction(() => !speechSynthesis.speaking && !speechSynthesis.pending, null, {
+      timeout: 22000,
+    });
+    assert.equal(await p.evaluate(() => spoken.length), count + 1, 'Replay should stop after the question');
+  }
   await click('sound');
   assert.equal(await p.locator('[data-do=listen]').isVisible(), false);
   await click('hint');
@@ -65,7 +70,27 @@ const fs = require('node:fs');
     ]);
     assert.equal(await p.locator('.bubbleChoice').count(), sort ? 5 : 3);
     assert.equal(await p.locator('#picnic .gardenCast [role=img]').count(), 2);
-    if (!i) await click('answer-' + (key + 1));
+    assert.equal(await p.locator('.draggable').count(), 0);
+    if (!i) {
+      if (localVoice) await click('sound');
+      await click('answer-' + (key + 1));
+      if (localVoice) {
+        await p.waitForSelector('.bubbleChoice.reading');
+        assert.equal(await p.locator('.bubbleChoice.reading').getAttribute('data-do'), 'answer-' + (key + 1));
+        assert.ok(
+          await p.evaluate(() => {
+            const scene = document.querySelector('#picnic');
+            return scene.dataset.speaking !== scene.dataset.asks;
+          }),
+        );
+        await p.waitForFunction(() => {
+          const scene = document.querySelector('#picnic');
+          return scene.dataset.speaking === scene.dataset.asks;
+        });
+        assert.match(await p.evaluate(() => spoken.at(-1)[1]), /Try again/);
+        console.log('Reply and feedback', await p.evaluate(() => spoken.slice(-2)));
+      }
+    }
     for (const [width, height] of [
       [320, 568],
       [844, 390],
@@ -92,9 +117,17 @@ const fs = require('node:fs');
       assert.ok(fit.full, 'Characters clipped ' + id + ' at ' + width);
       if (width >= 390) assert.ok(fit.buttons, 'Choices clipped ' + id + ' at ' + width);
     }
-    if (sort) await p.locator('.draggable').dragTo(p.locator('[data-do="answer-' + key + '"]'));
-    else await click('answer-' + key);
+    await click('answer-' + key);
     await p.waitForSelector('.speechBalloon.win');
+    if (!i && localVoice) {
+      await p.waitForSelector('.gardenReplies .reading');
+      const selected = await p.locator('.gardenReplies h2').innerText();
+      assert.equal(
+        await p.evaluate(() => spoken.at(-1)[1]),
+        selected.replace(/€(\d+)/g, '$1 euros').replace(/ \/ /g, ' or '),
+      );
+      await click('sound');
+    }
     await click('next');
   }
   assert.deepEqual(await p.evaluate(() => [total(run), run.answers[0].tries, run.answers[0].hint]), [
@@ -117,7 +150,7 @@ const fs = require('node:fs');
   await p.waitForSelector('.speechBalloon.win');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('PASS picnic bubbles, voice controls, drag, saved hint, practice and text fallback');
+  console.log('PASS silent list, selected replies, voice controls, saved hint, practice and text fallback');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

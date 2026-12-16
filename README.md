@@ -28,9 +28,11 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 ![Lea and Sam discussing how to reuse a jam jar at Upper Barrakka Gardens](picnic-preview.jpg)
 
-Lea stands with her lunch box and Sam sits on the picnic table. Enter an optional player code and tap **Let’s have a picnic!** Read the question in one character’s speech bubble, then choose a reply in the other. You can also drag the bread or carton onto a collection in the reply bubble. **Hint** gives a clue and records that help was requested.
+[Watch the 22-second silent preview](picnic-preview.mp4). Lea and Sam move their hands as they talk. Every ten seconds of active play, one makes a larger movement, such as swinging a leg or shifting weight. Pausing freezes the action. The device’s reduced-motion setting keeps the figures still.
 
-With English and sound enabled, the game reads the dialogue and highlights each reply as it is spoken. Choose **Replay** to hear it again. The speaker at the top mutes or restores sound. The game prefers local English voices and uses two when available. Voice quality and offline availability depend on the device. All five tasks work without speech. Maltese is text only.
+Lea stands with her lunch box and Sam sits on the picnic table. Enter an optional player code and tap **Let’s have a picnic!** One character asks a question. Choose what the other character says from the list in their speech bubble. For bread and milk cartons, select a collection from the list. **Hint** gives a clue and records that help was requested.
+
+With English and sound enabled, the character asks the question aloud and waits. The list stays silent. The other character speaks only your chosen reply, then the first character gives feedback. If you need another try, choose again from the remaining replies. **Replay** repeats the question and any clue while you choose, or the completed exchange after a correct answer. The speaker at the top mutes or restores sound. The game prefers local English voices and uses two when available. Voice quality and offline availability depend on the device. All five tasks work without speech. Maltese is text only.
 
 ### Harbour controls
 
@@ -67,4 +69,6 @@ Run `node tests/market.cjs` to check the animated walk, keyboard movement, tap-t
 
 Run `node tests/harbour.cjs` to check arrow steering, manual collection, pause, five display sizes and resuming a selected item.
 
-Run `node tests/picnic.cjs` to check the speech bubbles, English playback on devices with local voices, mute, replay, drag, saved hints, practice and the text fallback.
+Run `node tests/picnic.cjs` to check the silent reply list, selected answers, English playback on devices with local voices, mute, replay, saved hints, practice and the text fallback.
+
+Run `node tests/picnic-motion.cjs` to check gestures for both speakers, the ten-second movement interval across questions, pause and reduced motion.

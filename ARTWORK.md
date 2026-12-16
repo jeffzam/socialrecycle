@@ -76,7 +76,7 @@ Use case: illustration-story. Ultra panoramic 3:1 videogame background sky and d
 
 ## Picnic Patrol conversation
 
-The game positions Lea and Sam as separate transparent WebP sprites on the terrace. Two additional mouth poses drawn with SVG animate the current speaker. The text, speech bubbles, selection highlights and controls are rendered by the game.
+The game positions Lea and Sam as separate transparent WebP sprites on the terrace. SVG layers let their heads, forearms and hands move around individual joints. Lea shifts her weight at the hips and Sam swings his free leg from the knee, with a separate ankle movement. Additional SVG drawings animate the eyes and mouths and fill in the bench behind the moving leg. The game renders the text, speech bubbles, selection highlights and controls separately.
 
 ### Characters at the picnic
 
