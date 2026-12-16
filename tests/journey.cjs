@@ -49,6 +49,41 @@ const { chromium } = require('playwright'),
     await p.fill('#code', 'Blue7');
     await click('begin');
     await click('go');
+    // Use the visible route controls so that touch tests also walk to off-screen stalls.
+    async function shop(action) {
+      const spot = await p
+        .locator('.offer')
+        .evaluateAll((buttons, name) => buttons.findIndex((b) => b.dataset.do === name), action);
+      assert.ok(spot >= 0, 'Unknown stop ' + action);
+      await click('visit-' + spot);
+      await p.waitForFunction(
+        (j) => document.querySelectorAll('.offer')[j].classList.contains('nearest'),
+        spot,
+      );
+      await click('take');
+      await p.waitForFunction(() =>
+        ['idle', 'finished'].includes(document.querySelector('#market').dataset.action),
+      );
+    }
+    async function marketAnswer(i, wrong) {
+      const id = await p.evaluate(() => tasks.indexOf(current()));
+      if (id === 4) await shop('peel');
+      const k = await p.evaluate(() => current().key);
+      if (wrong) await shop('answer-' + (k + 1));
+      await shop('answer-' + k);
+      if (id === 0) {
+        assert.equal(await p.evaluate(() => run.orangeStops.length), 1);
+        await p.reload();
+        await click('start');
+        await click('resume');
+        const fruit = await p
+          .locator('.offer:enabled')
+          .evaluateAll((nodes) => nodes.map((el) => el.dataset.do));
+        assert.equal(fruit.length, 2);
+        for (const f of fruit) await shop(f);
+        assert.deepEqual(await p.evaluate(() => run.orangeStops.slice().sort()), [0, 1, 2]);
+      }
+    }
     let dragged = false;
     for (let i = 0; i < 18; i++) {
       if (i === 5 || i === 10) await click('go');
@@ -74,13 +109,19 @@ const { chromium } = require('playwright'),
         await click('resume');
         assert.equal(await p.evaluate(() => run.hint), true);
       }
-      if (i === 1 || i === 15) await click('answer-' + ((key + 1) % (isSort ? 5 : 3)));
-      if (i === 2) await shot('market');
-      if (i === 10) await shot('bin');
-      if (!mt && isSort && !dragged) {
-        await p.locator('.draggable').dragTo(loc('answer-' + key));
-        dragged = true;
-      } else await click('answer-' + key);
+      if (i < 5) {
+        assert.equal(await p.locator('#market').getAttribute('data-leader'), i % 2 ? 'lea' : 'sam');
+        if (i === 2) await shot('market');
+        await marketAnswer(i, i === 1);
+      } else {
+        if (i === 15) await click('answer-' + ((key + 1) % (isSort ? 5 : 3)));
+
+        if (i === 10) await shot('bin');
+        if (!mt && isSort && !dragged) {
+          await p.locator('.draggable').dragTo(loc('answer-' + key));
+          dragged = true;
+        } else await click('answer-' + key);
+      }
       await p.waitForSelector('.feedback.win');
       if (i === 10) await shot('hit');
       if (i === 3) {
@@ -118,7 +159,7 @@ const { chromium } = require('playwright'),
     await click('practice');
     assert.equal(await p.evaluate(() => run.order.length), 2);
     await click('go');
-    await click('answer-' + (await p.evaluate(() => current().key)));
+    await marketAnswer(0, false);
     await click('next');
     await click('go');
     await click('collect0');

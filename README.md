@@ -10,11 +10,21 @@ Choose **EN** or **MT** from the globe menu. Tap either character to meet them o
 
 | Mission | Tasks | Learning focus |
 | --- | ---: | --- |
-| Rabat market | 5 | Compare ready-made juice with fresh fruit, reduce packaging, buy the right amount and sort peel. |
+| Rabat market | 5 | Walk between three stalls, collect oranges, compare packaging, buy the right amount and carry peel to the correct collection point. |
 | Upper Barrakka Gardens | 5 | Compare lunch boxes over time, calculate savings, reuse a jar and sort lunch waste. |
 | Marsaxlokk harbour | 8 | Steer a luzzu, collect items and sort them by material and condition. |
 
-Tap the answers or use Tab and Enter. Sorting supports dragging or tapping a destination. At the harbour, use the left and right arrow keys, the on-screen arrows or tap an item. Pause with the pause button or Escape. A browser with local storage enabled remembers one unfinished adventure. Keep using the same browser and file location to resume.
+### Market controls
+
+[Watch Lea and Sam shop in Rabat](market-preview.mp4) in a short silent gameplay recording.
+
+- Lea and Sam take turns leading. The character carrying the basket picks up the item. The other character offers hints.
+- Tap the street to walk, hold **← / →** or **A / D**, or use the numbered stops to inspect the stalls. Walking costs no points.
+- Tap a product or its sign to walk over and collect it. You can also use **Pick up** or **Space** at the highlighted stall. With a keyboard, Tab and Enter activate individual controls.
+- Find the loose fruit first. Collect an orange from each of the three stalls to complete one scored task. Check marks show the stalls already visited.
+- Pick up the peel and take it to a collection point. Choose **Sort** or tap a destination. Use the same waste separation rules as at the picnic and harbour.
+
+At the picnic and harbour, tap the answers or use Tab and Enter. Sorting also supports dragging. At the harbour, use the left and right arrow keys, the on-screen arrows or tap an item. Pause with the pause button or Escape. A browser with local storage enabled remembers one unfinished adventure. Keep using the same browser and file location to resume.
 
 ## Classroom assessment
 
@@ -36,3 +46,5 @@ Results are stored in the browser. Anyone with access to that browser can view o
 ## Verification
 
 With Node.js, Playwright and Google Chrome available, run `node tests/journey.cjs` from the repository root. This development check plays both languages in offline browser contexts, tests touch and keyboard controls, confirms scores, downloads and reimports reports, and writes temporary screenshots and a print sample to the ignored `tmp` directory. No development tools are needed to play.
+
+Run `node tests/market.cjs` to check the animated walk, keyboard movement, tap-to-walk, pickup, pause during a reach and on-screen controls at five sizes.
