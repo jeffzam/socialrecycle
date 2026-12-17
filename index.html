@@ -4455,6 +4455,66 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
       }
 
+      #trail .trailPerson {
+        position: absolute;
+        z-index: 2;
+        pointer-events: auto;
+        padding: 0;
+        translate: none;
+      }
+      .trWorld > .trailPerson {
+        left: var(--personX);
+        top: var(--personY);
+        width: max(44px, calc(var(--personHeight) * 0.28));
+        height: var(--personHeight);
+        transform: translate(-50%, -100%);
+      }
+      .picCast .trailPerson {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .picCast .seated .trailPerson[aria-pressed='true']:after {
+        bottom: 9%;
+        left: 18%;
+      }
+      .picCast .trailPerson[aria-pressed='true']:after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 25%;
+        width: 50%;
+        height: 6%;
+        border: 3px solid #ffed72;
+        border-radius: 50%;
+      }
+      #trail .waterStation .emptyCan {
+        position: absolute;
+        left: 41%;
+        top: 72%;
+        height: 60%;
+        width: 54%;
+        pointer-events: auto;
+      }
+      .refillStream {
+        position: absolute;
+        left: 72%;
+        top: 82%;
+        width: 3%;
+        height: 14%;
+        border-radius: 8px;
+        background: repeating-linear-gradient(#6edfff 0 6px, white 6px 9px);
+        animation: runningWater 0.25s infinite linear;
+      }
+      @keyframes runningWater {
+        to {
+          background-position: 0 18px;
+        }
+      }
+      #trail .waterStation.fixed .emptyCan {
+        pointer-events: none;
+      }
+
       #trail {
         overflow: clip;
       }
@@ -6088,7 +6148,7 @@ ${run.layout.map((id) => btn('shop-' + id, productIcon(id) + tr(products[id]) + 
           '</nav>' +
           `<div class="scroll"><section class="panel stack trailSetup"><p class="tag">Eco Quest · Malta</p><h1>${tr(trailName)}</h1>
 <div class="route">${trailStages.map((k) => tile(k)).join(icon('next'))}</div>
-<p>${t('Tap the ground or use the arrows to explore. Follow the glints and tap a portrait to switch friends. Some jobs need both of you!', 'Agħfas mal-art jew uża l-vleġeġ biex iddur. Fittex it-tlellix u agħfas fuq wiċċ biex tbiddel il-karattru. Xi drabi tridu taħdmu flimkien!')}</p>
+<p>${t('Tap Lea or Sam to choose who moves. Tap the ground or use the arrows to walk. In Buskett, tap the barrel to fill the can, then tap each wilted plant.', 'Agħfas fuq Lea jew Sam biex tagħżel min jimxi. Agħfas mal-art jew uża l-vleġeġ. Fil-Buskett, agħfas fuq il-bettija biex timla t-tisqija, imbagħad fuq kull pjanta midbiela.')}</p>
 <p class="small">${t('Visit the gardens, countryside and picnic in any order. Tap or drag to pack and sort. Make less waste, find hidden wildlife and bring the meadow to life.', 'Żur il-ġnien, il-kampanja u l-piknik fl-ordni li trid. Agħfas jew kaxkar biex tippakkja u tifred l-iskart. Naqqas il-ħela, sib il-ħlejjaq moħbija u agħti l-ħajja lill-mergħa.')}</p>
 <label>${t('Player code (optional)', 'Kodiċi tal-plejer (mhux obbligatorju)')}<input id="code" maxlength="12" autocomplete="off" pattern="[a-zA-Z0-9ĊċĦħĠġŻż_\\x2D]+" placeholder="Blue7"><small>${t('Use a code, not your name.', 'Uża kodiċi minflok ismek.')}</small></label>
 ${btn('begin', icon('play') + t('Explore', 'Esplora'), 'primary')}</section></div>`;
@@ -6104,7 +6164,8 @@ ${btn('begin', icon('play') + t('Explore', 'Esplora'), 'primary')}</section></di
           cup: false,
           fruit: [],
           water: 0,
-          holding: null,
+          observerX: 59,
+          observerY: 79,
           pond: [],
           secrets: [],
           packed: [null, null, null, null],
@@ -6156,8 +6217,8 @@ ${btn('begin', icon('play') + t('Explore', 'Esplora'), 'primary')}</section></di
             'Vit magħluq, farfett meħlus u tliet oġġetti sseparati',
           ),
           t(
-            'Collected fallen fruit and watered both plants together',
-            'Ġabru l-frott li waqa’ u saqqew iż-żewġ pjanti flimkien',
+            'Collected fallen fruit and watered both plants',
+            'Ġabru l-frott li waqa’ u saqqew iż-żewġ pjanti',
           ) +
             ' · ' +
             t('Switches', 'Bidliet') +
@@ -6219,7 +6280,6 @@ ${stored ? '' : '<p>' + t('Storage unavailable. Save your report.', 'Niżżel ir
           b.fruit === 3 &&
           b.plants === 2 &&
           count(b.swaps) &&
-          b.swaps > 0 &&
           count(c.mistakes) &&
           Array.isArray(c.packed) &&
           c.packed.length === 4 &&
@@ -6326,13 +6386,13 @@ ${stored ? '' : '<p>' + t('Storage unavailable. Save your report.', 'Niżżel ir
           clock = 0,
           previous = performance.now(),
           goal = null,
-          held = null,
+          pour = 0,
+          filling = 0,
+          nextPlant = null,
           focusItem = null,
           reach = 0,
           good = 0,
           phase = 0,
-          friend = d.x + 10,
-          friendY = d.y - 3,
           face = 1,
           step = 0,
           elapsed = 0,
@@ -6341,6 +6401,17 @@ ${stored ? '' : '<p>' + t('Storage unavailable. Save your report.', 'Niżżel ir
           rain = 0,
           soilTime = 0,
           nextEvent = 4 + Math.random() * 4;
+        // A saved visit from the two-person barrel task may already have the can under the tap.
+        if (d.holding) {
+          d.water = 2 - d.pond.length;
+          delete d.holding;
+        }
+        d.observerX ??= d.x > 50 ? d.x - 12 : d.x + 12;
+        d.observerY ??= d.y - 3;
+        const wateringCan = new Image();
+        wateringCan.src = getComputedStyle(document.documentElement)
+          .getPropertyValue('--prop5')
+          .match(/data:image[^"')]+/)[0];
         const keys = new Set(),
           faces = {};
         for (const name of ['lea', 'sam']) {
@@ -6415,9 +6486,11 @@ ${stored ? '' : '<p>' + t('Storage unavailable. Save your report.', 'Niżżel ir
               15,
               75,
               23,
-              tile(4) + (d.holding ? tile(5, 'heldCan') : ''),
-              'Fill together|Imlew flimkien',
-              d.water || d.pond.length === 2 ? 'fixed' : '',
+              tile(4) +
+                (!d.water || filling ? tile(5, 'emptyCan') : '') +
+                (filling ? '<span class="refillStream"></span>' : ''),
+              'Fill the watering can|Imla t-tisqija',
+              'waterStation ' + (d.water || d.pond.length === 2 ? 'fixed' : ''),
             ) +
             dots([0, 1], (i) =>
               spot(
@@ -6546,8 +6619,30 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
                   targets()
               : `<div class="loot">${[0, 1, 2].map((i) => (d.sorted.includes(i) ? icon('check') : picture(itemArt[i]))).join('')}${d.tap ? dropArt() : icon('check')}</div>`;
           }
-          if (d.zone === 1)
-            return `<div class="loot">${tile(5) + dropArt().repeat(d.water) + dots([0, 1], (i) => tile(d.pond.includes(i) ? 14 : 12))}</div><div class="loot">${tile(6) + dots([0, 1, 2], (i) => (d.fruit.includes(i) ? tile('life4') : '<i class="missing"></i>'))}</div>`;
+          if (d.zone === 1) {
+            const can =
+              inside || d.pond.length === 2
+                ? tile(5)
+                : action(
+                    'water',
+                    tile(5),
+                    d.water
+                      ? 'Water the next plant|Saqi l-pjanta li jmiss'
+                      : 'Fill the watering can|Imla t-tisqija',
+                    'trBtn ' + (d.water ? 'lit' : 'beckon'),
+                  );
+            return (
+              '<div class="loot">' +
+              can +
+              dropArt().repeat(d.water) +
+              dots([0, 1], (i) => tile(d.pond.includes(i) ? 14 : 12)) +
+              '</div><div class="loot">' +
+              tile(6) +
+              dots([0, 1, 2], (i) => (d.fruit.includes(i) ? tile('life4') : '<i class="missing"></i>')) +
+              '</div>'
+            );
+          }
+
           if (d.zone === 2) return d.meal === 2 ? targets() : '';
           if (done()[3]) return action('trailEnd', icon('check'), 'Finish|Lesti', 'trBtn trGo');
           return `<div class="loot">${tile(d.soil === 2 ? 7 : 6) + icon('next') + tile(13) + dropArt() + icon('next') + tile(14)}</div>`;
@@ -6561,6 +6656,16 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
         canvas = q('canvas');
         ctx = canvas.getContext('2d');
         layer = q('.trThings');
+        // Keep the hit areas in world coordinates, even when the phone camera pans.
+        const people = {};
+        for (const name of ['lea', 'sam']) {
+          const body = document.createElement('button');
+          body.className = 'trailPerson';
+          body.dataset.do = 'person-' + name;
+          body.setAttribute('aria-label', names[name]);
+          world.append(body);
+          people[name] = body;
+        }
         function paint() {
           const rev = done(),
             complete = rev.filter(Boolean).length;
@@ -6596,7 +6701,7 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
             );
           const next = rev[d.zone] ? rev.indexOf(false) : -1;
           if (next >= 0) q('[data-do="zone-' + next + '"]').classList.add('beckon');
-          if (d.holding && d.zone === 1) q('[data-do="lead-' + partnerName() + '"]').classList.add('beckon');
+
           layer.innerHTML = d.zone === 0 ? park() : d.zone === 1 ? country() : d.zone === 3 ? meadow() : '';
           q('.trPicnic').innerHTML = d.zone === 2 ? picnicBoard() : '';
           q('.trBelt').innerHTML = belt();
@@ -6609,6 +6714,13 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
             );
           }
           if (d.zone !== 2) q('.picCast')?.remove();
+          for (const [name, body] of Object.entries(people)) {
+            const active = run.partner === name;
+            body.setAttribute('aria-pressed', String(active));
+            if (isWalking()) {
+              if (body.parentNode !== world) world.append(body);
+            } else q(name === 'lea' ? '.standing' : '.seated').append(body);
+          }
           if (d.zone === 2 && d.meal === 2) root.classList.add('clearing');
           else root.classList.remove('clearing');
           if (d.zone === 3 && d.soil === 1 && reduced.matches) {
@@ -6677,22 +6789,22 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           } else if (id === 'gate') {
             inside = !inside;
             d.x = 48;
-            friend = 60;
+            d.observerX = 61;
+            d.observerY = 78;
             fx.bird();
           } else if (id === 'barrel') {
             if (d.water || d.pond.length === 2) return;
-            d.holding = run.partner;
-            success = false;
+            d.water = 2 - d.pond.length;
+            filling = reduced.matches ? 0 : 0.9;
             fx.drop();
+            if (!filling) resumeWatering();
           } else if (id.startsWith('plant')) {
-            if (!d.water) {
-              fx.bump();
-              nudge(q(d.holding ? '[data-do="lead-' + partnerName() + '"]' : '[data-do=find-barrel]'));
-              return;
-            }
+            if (!d.water || d.pond.includes(i)) return;
             d.water--;
             d.pond.push(i);
             fx.drop();
+            pour = reduced.matches ? 0 : 1;
+            face = 67 + 19 * i > d.x ? 1 : -1;
           } else if (id.startsWith('fruit')) {
             if (!d.fruit.includes(i)) d.fruit.push(i);
           } else if (id === 'soil') {
@@ -6743,19 +6855,38 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           paint();
           save();
         }
+        function resumeWatering() {
+          const id = nextPlant;
+          nextPlant = null;
+          if (id) control('find-' + id);
+        }
+        function cancelWatering() {
+          nextPlant = null;
+          filling = 0;
+          pour = 0;
+        }
         function moveTo(x, y, id = null) {
+          if (filling) {
+            cancelWatering();
+            paint();
+          }
+          nextPlant = null;
+          pour = 0;
           goal = { x: limit(x, 6, 94), y: limit(y, d.zone === 0 ? 78 : 70, 86), id };
           if (reduced.matches) {
             d.x = goal.x;
             d.y = goal.y;
-            friend = d.x > 50 ? d.x - 12 : d.x + 12;
+
             goal = null;
+            if (id) face = +q('[data-do="find-' + id + '"]').dataset.x > d.x ? 1 : -1;
             if (id) hit(id);
           }
         }
         function control(a) {
           const [op, v] = a.split('-'),
             n = Number(v);
+          if (op === 'water')
+            return control(!d.water ? 'find-barrel' : 'find-plant' + (d.pond.includes(0) ? 1 : 0));
           if (op === 'walk') {
             moveTo(d.x + (v === 'left' ? -19 : 19), d.y);
             return true;
@@ -6763,8 +6894,25 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           if (op === 'find') {
             const node = q('[data-do="' + a + '"]');
             if (!node || node.classList.contains('fixed')) return true;
+            if (v.startsWith('plant') && (!d.water || filling)) {
+              if (!d.water) control('find-barrel');
+              if (!d.water || filling) {
+                nextPlant = v;
+                return true;
+              }
+            }
             const x = +node.dataset.x;
-            moveTo(x + (x > 50 ? -8 : 8), +node.dataset.y, v);
+            let target = x + (x > 50 ? -8 : 8);
+            if (v === 'barrel') target = 26;
+            else if (Math.abs(target - d.observerX) < 8) {
+              const other =
+                Math.abs(x - d.observerX) >= 12
+                  ? d.observerX + Math.sign(x - d.observerX) * 8
+                  : x * 2 - target;
+              target = other >= 6 && other <= 94 ? other : target + Math.sign(target - d.observerX || 1) * 8;
+            }
+            moveTo(target, +node.dataset.y, v);
+
             return true;
           }
           if (op === 'zone') {
@@ -6783,26 +6931,33 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
             focusItem = null;
             d.x = 46;
             d.y = 82;
-            friend = 59;
-            friendY = 78;
+            d.observerX = 59;
+            d.observerY = 78;
+            if (n === 1) {
+              d.x = 54;
+              d.observerX = 40;
+            }
+            cancelWatering();
+            step = reach = 0;
+            keys.clear();
+
             elapsed = 0;
             wind = rain = 0;
             nextEvent = 3 + Math.random() * 5;
             q('.weather').innerHTML = '';
             if (n === 0) focusItem = d.bag.find((j) => !d.sorted.includes(j)) ?? null;
-          } else if (op === 'lead') {
-            if (run.partner !== v) {
-              run.partner = partner = v;
-              d.swaps++;
-              goal = null;
-              [d.x, friend] = [friend, d.x];
-              [d.y, friendY] = [friendY, d.y];
-              if (d.holding && d.zone === 1 && v !== d.holding) {
-                d.holding = null;
-                d.water = 2 - d.pond.length;
-                fx.drop();
-                reward();
-              }
+          } else if (op === 'lead' || op === 'person') {
+            if (run.partner === v) return true;
+            run.partner = partner = v;
+            d.swaps++;
+            [d.x, d.observerX] = [d.observerX, d.x];
+            [d.y, d.observerY] = [d.observerY, d.y];
+            step = reach = pour = 0;
+            face = d.x < d.observerX ? 1 : -1;
+            keys.clear();
+            if (filling) {
+              filling = 0;
+              resumeWatering();
             }
           } else if (op === 'pickLitter' || op === 'scrap') focusItem = n;
           else if (op === 'dest') {
@@ -6844,6 +6999,12 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           )
             return;
           e.preventDefault();
+          if (filling) {
+            cancelWatering();
+            paint();
+          }
+          nextPlant = null;
+          pour = 0;
           keys.add(e.key);
           goal = null;
         }
@@ -6855,7 +7016,7 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
         window.addEventListener('blur', clear);
         let drag = null;
         root.onpointerdown = (e) => {
-          const node = e.target.closest('.packItem,.clearTable button,.loot button');
+          const node = e.target.closest('.packItem,.clearTable button,.loot button:not([data-do=water])');
           if (!node || e.button !== 0) return;
           drag = { node, x: e.clientX, y: e.clientY, id: e.pointerId };
           node.setPointerCapture(e.pointerId);
@@ -6939,20 +7100,17 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
               const id = goal.id;
               goal = null;
               if (id) {
-                face = d.x > 50 ? 1 : -1;
+                face = +q('[data-do="find-' + id + '"]').dataset.x > d.x ? 1 : -1;
                 reach = 0.55;
                 hit(id);
               }
             }
           }
           const travel = Math.hypot(d.x - old, d.y - oldY);
-          if (d.x !== old) face = Math.sign(d.x - old);
+          if (d.x !== old && (goal || dx)) face = Math.sign(d.x - old);
           step = mix(step, travel > 0.01 ? 1 : 0, Math.min(1, dt * 14));
           phase += travel * 0.052;
-          const follow = d.x + (d.x > 76 ? -12 : d.x < 24 ? 12 : friend > d.x ? 12 : -12);
-          const was = friend;
-          friend = mix(friend, follow, Math.min(1, dt * 3));
-          friendY = mix(friendY, d.y - 4, Math.min(1, dt * 4));
+
           world.parentElement.scrollLeft = limit((w * d.x) / 100 - world.parentElement.clientWidth / 2, 0, w);
           if (wind > 0) {
             const wrap = q('.windWrap');
@@ -6963,18 +7121,21 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           const lead = run.partner;
           for (const isLead of [false, true]) {
             const name = isLead ? lead : partnerName();
-            const x = isLead ? d.x : friend,
-              y = isLead ? d.y : friendY;
-            const stride = isLead ? step : Math.min(1, Math.abs(was - friend) * 8);
-            const dir = isLead
-              ? face
-              : Math.abs(friend - was) > 0.05
-                ? Math.sign(friend - was)
-                : d.x > friend
-                  ? 1
-                  : -1;
+            const x = isLead ? d.x : d.observerX,
+              y = isLead ? d.y : d.observerY;
+            const stride = isLead ? step : 0;
+            const dir = isLead ? face : d.x > d.observerX ? 1 : -1;
+
             const size = (Math.min(w * 0.25, h * 0.43) / 348) * (0.85 + (y - 64) * 0.009);
             const foot = (y * h) / 100;
+            const button = people[name];
+            const style = '--personX:' + x + '%;--personY:' + y + '%;--personHeight:' + size * 348 + 'px';
+            if (button.pose !== style) {
+              button.style.cssText = style;
+              button.pose = style;
+            }
+            const carrying = isLead && d.zone === 1 && !inside && !filling && (d.water > 0 || pour > 0);
+            const tilt = pour > 0 ? Math.sin(pour * Math.PI) : 0;
             ctx.fillStyle = '#54271642';
             ctx.beginPath();
             ctx.ellipse((x * w) / 100, foot, size * 70, size * 10, 0, 0, 2 * Math.PI);
@@ -6998,10 +7159,16 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
               },
               {
                 time: reduced.matches ? 0 : clock,
-                reach: isLead && reach > 0 && !reduced.matches ? Math.sin((reach / 0.55) * Math.PI) : 0,
-                x: 92,
-                y: -114,
-                cheer: good > 0 && !reduced.matches ? Math.sin(good * 9) : 0,
+                reach: carrying
+                  ? 1
+                  : isLead && reach > 0 && !reduced.matches
+                    ? Math.sin((reach / 0.55) * Math.PI)
+                    : 0,
+                x: carrying ? 53 + tilt * 24 : 92,
+                y: carrying ? -169 - tilt * 28 + stride * 4 * Math.sin(phase * 2 * Math.PI) : -114,
+                cheer: isLead && good > 0 && !reduced.matches ? Math.sin(good * 9) : 0,
+                can: carrying ? wateringCan : null,
+                tilt,
               },
             );
           }
@@ -7021,6 +7188,15 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
           good -= dt;
           wind -= dt;
           rain -= dt;
+          pour = Math.max(0, pour - dt);
+          if (filling > 0) {
+            filling = Math.max(0, filling - dt);
+            if (!filling) {
+              paint();
+              fx.drop();
+              resumeWatering();
+            }
+          }
           if (isWalking()) {
             const flight = (clock % 12) / 12;
             const bird = q('.trBird');
@@ -7480,8 +7656,8 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
             'Fil-monti agħfas fuq tinda jew agħżel mil-lista. Ixtri minn tliet bankarelli differenti u ara l-punti fuq l-irċevuta.',
           ),
           t(
-            'In Leave No Trace, tap to walk and investigate glints. Switch friends using their portraits. Pack and sort by tapping or dragging. Restore the meadow together.',
-            'F’Ħalli l-post nadif, agħfas biex timxi u fittex it-tlellix. Agħfas fuq wiċċ biex tbiddel il-karattru. Agħfas jew kaxkar biex tippakkja u tifred l-iskart. Agħtu l-ħajja lill-mergħa flimkien.',
+            'In Leave No Trace, tap Lea, Sam or a portrait to switch. Only the selected friend walks. Tap the barrel to fill the can and each wilted plant to water it. Tap or drag to pack and sort.',
+            'F’Ħalli l-post nadif, agħfas fuq Lea, Sam jew ritratt biex tagħżel min jimxi. Agħfas fuq il-bettija biex timla t-tisqija u fuq kull pjanta midbiela biex issaqqiha. Agħfas jew kaxkar biex tippakkja u tifred l-iskart.',
           ),
           t(
             'At sea, steer with ← →, speed up with ↑ and brake with ↓. Tap any item or press Space for the highlighted one. Then sort it.',
@@ -8660,6 +8836,22 @@ ${d.packed.includes(null) ? '' : action('eat', icon('play'), 'Have a picnic|Kul 
         const relaxed = swing(true);
         const palm = [mix(relaxed[0], pose.x, reach), mix(relaxed[1], pose.y, reach)];
         if (held) drawGoods(c, held, palm[0] + 7, palm[1] - 8 + drop, pose.goodsSize || 43);
+        if (pose.can?.naturalWidth) {
+          c.save();
+          c.translate(...palm);
+          c.rotate(pose.tilt * 1.03);
+          c.scale(-1, 1);
+          c.drawImage(pose.can, -78, -12, 112, 112);
+          if (pose.tilt > 0.48) {
+            c.translate(-66, 29);
+            c.rotate(pose.tilt * 1.03);
+            for (let i = 0; i < 10; i++) {
+              const t = (pose.time * 2.7 + i * 0.1) % 1;
+              oval(-30 * t + ((i % 3) - 1) * t * 12, 140 * t * t, 3, 5, '#57d2ff', 1);
+            }
+          }
+          c.restore();
+        }
         arm(true, palm);
         c.restore();
       }

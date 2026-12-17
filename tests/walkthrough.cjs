@@ -18,7 +18,7 @@ module.exports = async (p, click, waste = false) => {
   assert.equal(await p.locator('#trail').innerText(), '');
   await click('zone-1');
   await find('barrel');
-  await click('lead-sam');
+  assert.equal(await p.evaluate(() => run.trail.water), 2);
   for (let i = 0; i < 2; i++) await find('plant' + i);
   for (let i = 0; i < 3; i++) await find('fruit' + i);
   await find('gate');

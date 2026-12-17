@@ -24,9 +24,12 @@ const { chromium } = require('playwright'),
   await click('dest-0');
   await click('zone-1');
   await click('find-barrel');
-  await p.waitForFunction(() => run.trail.holding === 'lea');
+  await p.waitForFunction(() => run.trail.water === 2);
+  assert.equal(await p.evaluate(() => run.trail.swaps), 0);
+  assert.equal(await p.evaluate(() => run.trail.observerX), 40);
   await click('lead-sam');
   assert.equal(await p.evaluate(() => run.trail.water), 2);
+  const stationary = await p.evaluate(() => run.trail.observerX);
   await click('find-plant1');
   await p.waitForFunction(() => run.trail.x > 48);
   await p.keyboard.press('Escape');
@@ -36,6 +39,7 @@ const { chromium } = require('playwright'),
   await click('close');
   await p.waitForFunction(() => run.trail.pond.includes(1));
   assert.equal(await p.evaluate(() => run.trail.water), 1);
+  assert.equal(await p.evaluate(() => run.trail.observerX), stationary);
   await p.waitForSelector('.rainLine', { state: 'attached', timeout: 14500 });
   for (const [width, height] of [
     [320, 568],
@@ -62,7 +66,7 @@ const { chromium } = require('playwright'),
   }
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('PASS trail movement, working together, weather, pause and five display sizes');
+  console.log('PASS trail movement, independent characters, weather, pause and five display sizes');
 })().catch((err) => {
   console.log(err);
   process.exit(1);
