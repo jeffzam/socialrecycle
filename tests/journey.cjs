@@ -96,6 +96,12 @@ const { chromium } = require('playwright'),
 
             assert.equal(await p.evaluate(() => run.shop), 0);
           }
+          if (i === 0) await click('addPair');
+          if (i === 1) await click('returnCan-0');
+          if (i === 2) {
+            await click('pastry-1');
+            await click('pastry-1');
+          }
           await click('buy-' + i);
           continue;
         } else {
@@ -145,6 +151,7 @@ const { chromium } = require('playwright'),
       const file = await download('report');
       const data = JSON.parse(file);
       files.push(file);
+      assert.equal(data.version, game ? 1 : 3);
       assert.equal(data.answers.length, count);
       assert.equal(new Set(data.answers.map((a) => a.id ?? a.stall)).size, count);
       if (game) await p.locator('summary').click();
@@ -171,7 +178,10 @@ const { chromium } = require('playwright'),
     const file = files[0];
     await click('teacher');
     await shot('teacher');
-    assert.equal((await download('csv')).trim().split('\n').length, 17);
+    const csv = await download('csv');
+    assert.equal(csv.trim().split('\n').length, 17);
+    assert.ok(csv.includes(mt ? '8 tadamiet' : '8 tomatoes'));
+    assert.ok(csv.includes(mt ? 'Bott wieħed lura' : 'One can returned'));
     await p.locator('#modal details').last().locator('summary').click();
     const copy = p.waitForEvent('download');
     await p.locator('[data-do^=savecopy]:visible').click();
@@ -192,6 +202,18 @@ const { chromium } = require('playwright'),
     const partial = { ...combined, uid: '1234567890123-bad', answers: combined.answers.slice(1, 6) };
     await p.setInputFiles('#files', [
       ...files.map(json),
+      json(JSON.stringify({ ...JSON.parse(file), version: 2, uid: '1234567890123-old' })),
+      json(
+        JSON.stringify({
+          ...JSON.parse(file),
+          uid: '1234567890123-sort',
+          answers: [
+            { stall: 1, choice: 2, sorted: [0, 1] },
+            { stall: 2, choice: 1 },
+            { stall: 4, choice: 0 },
+          ],
+        }),
+      ),
       json(JSON.stringify(combined)),
       json(JSON.stringify(partial)),
       json(
@@ -217,8 +239,12 @@ const { chromium } = require('playwright'),
       ...(report ? [json(report)] : []),
     ]);
     await p.waitForFunction(() => !!document.querySelector('[role=status]').textContent);
-    assert.equal(await p.evaluate(() => records.length), mt ? 5 : 4);
+    assert.equal(await p.evaluate(() => records.length), mt ? 6 : 5);
     assert.deepEqual(errors, []);
+    assert.match(
+      await p.evaluate(() => receipt(records.find((r) => r.edition === 2))),
+      mt ? /Borża tal-plastik/ : /Plastic bag/,
+    );
     report = file;
     console.log('PASS', mt ? 'Malti / touch' : 'English / desktop', await p.innerText('[role=status]'));
     await context.close();

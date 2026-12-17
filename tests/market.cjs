@@ -13,6 +13,21 @@ const { chromium } = require('playwright'),
       .locator('[data-do="' + a + '"]:visible')
       .last()
       .click();
+
+  async function purchase(score) {
+    const stall = await p.evaluate(() => run.shop);
+    if (stall === 0 && score !== 1) await click(score === 2 ? 'removePair' : 'addPair');
+    if (stall === 1) {
+      await click('placeIn-' + (score >= 1 ? 1 : 2));
+      await click('placeIn-' + (score === 2 ? 0 : 2));
+    }
+    if (stall === 4) for (let i = 0; i < score; i++) await click('returnCan-' + i);
+    if (stall === 7) {
+      await click('pastry-' + Number(score > 0));
+      await click('pastry-' + Number(score === 2));
+    }
+    await click('buy-' + score);
+  }
   await click('start');
   assert.equal(await p.locator('.gameDesc').count(), 3);
   await click('mini-0');
@@ -75,12 +90,12 @@ const { chromium } = require('playwright'),
     assert.equal(clipped, false, 'Controls clipped at ' + width);
   }
   assert.equal(await time(), frozen);
-  await click('buy-2');
+  await purchase(2);
   await click('directory');
   assert.equal(await p.locator('.stallsList button').count(), 10);
   assert.equal(await p.locator('.stallsList button:disabled').count(), 1);
   await click('shop-' + layout[3]);
-  await click('buy-2');
+  await purchase(2);
   await p.reload();
   await click('start');
   await click('mini-0');
@@ -88,7 +103,7 @@ const { chromium } = require('playwright'),
   assert.equal(await p.evaluate(() => run.answers.length), 2);
   await click('directory');
   await click('shop-' + layout[7]);
-  await click('buy-2');
+  await purchase(2);
   assert.equal(await p.locator('.purchase').count(), 3);
   assert.equal(await p.innerText('.sum b'), '30 / 30');
   await click('again');
@@ -97,22 +112,63 @@ const { chromium } = require('playwright'),
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.waitForTimeout(150);
   const still = await time();
+  const prompts = new Set();
   for (let i = 0; i < 10; i++) {
     await click('directory');
     await click('shop-' + i);
-    assert.equal(await p.locator('.bargain').count(), 3);
+
+    prompts.add(await p.innerText('.counter header'));
+    if ([0, 1, 4, 7].includes(i)) assert.equal(await p.locator('.activity').count(), 1);
+    else assert.equal(await p.locator('.bargain').count(), 3);
     await click('leave');
   }
+  assert.equal(prompts.size, 10);
   assert.equal(await time(), still);
   for (const id of [3, 4, 5]) {
     await click('directory');
     await click('shop-' + id);
-    await click('buy-0');
+    await purchase(0);
   }
   assert.equal(await p.innerText('.sum b'), '6 / 30');
   await click('home');
   await click('teacher');
   assert.match(await p.innerText('#modal'), /36 \/ 60/);
+
+  await click('close');
+  await click('start');
+  await click('mini-0');
+  await click('pick-lea');
+  await click('begin');
+  await click('directory');
+  await click('shop-1');
+  await click('placeIn-1');
+  await p.reload();
+  await click('start');
+  await click('mini-0');
+  await click('resume');
+  assert.deepEqual(await p.evaluate(() => run.plan.sorted), [1, null]);
+  await click('placeIn-0');
+  await click('buy-2');
+  await click('directory');
+  await click('shop-7');
+  await click('pastry-1');
+  await click('undoPastry');
+  await purchase(1);
+  await click('directory');
+  await click('shop-4');
+  await click('returnCan-0');
+  await click('returnCan-0');
+  await purchase(0);
+  assert.equal(await p.innerText('.sum b'), '18 / 30');
+  const data = JSON.parse(
+    require('node:fs').readFileSync(
+      await (await Promise.all([p.waitForEvent('download'), click('report')]))[0].path(),
+      'utf8',
+    ),
+  );
+  assert.equal(await p.evaluate((r) => valid(r), data), true);
+  assert.deepEqual(data.answers[0].sorted, [1, 0]);
+  assert.ok((await p.innerText('.till')).includes('Peel → white'));
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('PASS Monti walk, turns, canopies, ten shops, resume, replay and receipt');

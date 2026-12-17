@@ -1,6 +1,6 @@
 # Eco Quest Malta
 
-A bilingual Year 6 social studies adventure about buying less packaging, reusing containers and separating waste in Malta.
+A bilingual Year 6 social studies adventure about preventing waste, repairing and sharing goods, and separating waste in Malta.
 
 ## Play offline
 
@@ -10,7 +10,7 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 | Mission | Tasks | Learning focus |
 | --- | ---: | --- |
-| Rabat Monti | 3 | Explore ten stalls, buy three products and compare the packaging choices on a receipt. |
+| Rabat Monti | 3 | Explore ten stalls, complete three different challenges and review the consequences on a receipt. |
 | Upper Barrakka Gardens | 5 | Compare lunch boxes over time, calculate savings, reuse a jar and sort lunch waste. |
 | Marsaxlokk harbour | 8 | Steer a luzzu, collect items and sort them by material and condition. |
 
@@ -20,7 +20,22 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 - Choose who carries the shopping. Lea and Sam walk together between five stalls on each side of the street. They turn around at the end and walk back towards you. Browse for as long as you like.
 - Tap a coloured canopy or its label to stop at a table. **All stalls** opens a list of the ten stalls. Tab and Enter work throughout. With reduced motion enabled, the street stays still and all ten stalls are available through the list.
-- Choose one of three ways to carry the same product, or select **Keep walking** to leave empty-handed. Each stall sells once per visit. Your third purchase opens a receipt with the three items, points and reasons. **Explore again** starts a fresh visit with the stalls shuffled.
+- Choose an illustrated option, or adjust the items and press **Done**. **Keep walking** leaves without spending a turn. Each stall counts once per visit. Your third purchase opens a receipt with the three items, points and reasons. **Explore again** starts a fresh visit with the stalls shuffled.
+
+| Stall | What pupils do |
+| --- | --- |
+| Tomatoes | Add or remove pairs of tomatoes to match a recipe before a trip. |
+| Oranges | Select a collection for the peel and another for the clean paper bag. Tap either item to revise its destination. |
+| T-shirts | Decide between a patch, recycled cotton and a new cotton shirt. |
+| Books | Choose whether to buy new, buy second-hand or swap a finished book. |
+| Lemonade | Tap either or both eligible cans to return them and watch the deposit total change. Tap again to undo. |
+| Ftira | Compare a takeaway box, a new lunch box and one from home. |
+| Flowers | Compare arrangements in foam, cut flowers tied with string and a living plant. |
+| Pastizzi | Pick two pastries from the last tray or order more baking before closing. |
+| Soap | Compare three small bottles, a single pump and a refill for the same volume. |
+| Pencils | Compare a packaged pencil, loose wood and rolled recycled newspaper. |
+
+Earlier unfinished visits retain their original activities and scoring. Choose **New adventure** to start with the ten different challenges.
 
 ### Picnic Patrol
 
@@ -47,16 +62,17 @@ Use **Pause** or **Escape** to exit and save. With local storage enabled, the br
 ## Classroom assessment
 
 1. Ask pairs what they would throw away after eating an orange or drinking bottled juice. Invite them to predict how many containers a school week could use.
-2. Assign short anonymous codes to pupils. Every Monti purchase earns points. Single-use packaging earns 2, a new reusable bag, bottle or box earns 6, and reusing one from home earns 10. The maximum is 30. These classroom scores illustrate waste prevention. Ask how often pupils might reuse a new bag and what resources went into making it.
+2. Assign short anonymous codes to pupils. Every Monti purchase earns points. Each stall awards 2, 6 or 10 points, up to 30 per visit. For example, returning zero, one or both cans earns 2, 6 or 10 points respectively. These classroom scores encourage waste prevention, reuse and separation. Ask pupils to explain one decision they would change and why.
 3. At the picnic and harbour, each correct first answer earns 10 points, up to 50 and 80 respectively. A mistake breaks the streak and the pupil corrects it before moving on. Asking for a hint is recorded separately and costs no points. Pupils earn one star for completing the game, two at 60% first-try accuracy and three at 85%. They can retry missed questions without changing the assessed result. The sorting guide is available from Pause.
 4. On shared devices, open **Teacher** to see completed games. Across devices, pupils choose **Save report** and give the JSON file to the teacher using the school's usual file-sharing method. Select **Teacher → Import reports** and choose one or more files. Duplicate game IDs and malformed files are skipped. A saved game can also be downloaded again from its entry in the dashboard.
-5. The dashboard totals Monti points separately and shows each pupil’s receipt. For quizzes it highlights frequently missed questions. Only games covering a question count towards that question’s results. Earlier five-task market and full 18-task reports still work. **Export CSV** gives one row per item with points, packaging and feedback for purchases or first choice, expected answer, attempts and hints for quizzes. For a final check, ask for two ways to reduce waste when shopping, two benefits of reusing a lunch box, and separate destinations for a jar and its lid.
+5. The dashboard totals Monti points separately and shows each pupil’s receipt. For quizzes it highlights frequently missed questions. Only games covering a question count towards that question’s results. Earlier five-task market and full 18-task reports still work. **Export CSV** gives one row per item with points, the task, the pupil’s choice and feedback for purchases or first choice, expected answer, attempts and hints for quizzes. For a final check, ask for two ways to reduce waste when shopping, two benefits of reusing a lunch box, and separate destinations for a jar and its lid.
 
 Results are stored in the browser. Anyone with access to that browser can view or clear them. Use anonymous codes only. No account, analytics, external database or automatic transfer is involved. Keep a copy of reports before clearing browser data or changing devices. Private browsing and some local file configurations can limit persistence. These reports support formative assessment and can be edited by someone with the file.
 
 ## Sources and design
 
 - [Year 6 worksheet Ċ6.3.2, Immorru nixtru](https://primarysocialstudies.skola.edu.mt/wp-content/uploads/2019/06/C632-prodotti-li-jiggeneraw-skart.pdf) informs the fruit, juice, lunch and shopping scenarios. The prices and game questions are original teaching examples.
+- [BCRS Malta’s deposit scheme](https://bcrsmalta.mt/wp-content/uploads/2022/09/Frequently-Asked-Questions.pdf) informs the 10-cent return activity for eligible drinks cans.
 - [WasteServ Malta’s separation guide](https://www.wsm.com.mt/en/newguide) informs the grey or green bag, white bag, black bag, separate glass collection and electronic waste tasks. Check the guide for changes before future lessons.
 - [Avventura bir-Rota](https://joemicallef.com/roti/) inspired the chapter structure, movement and practice loop. Eco Quest Malta uses an original story, characters, artwork and code.
 - [Artwork prompts](ARTWORK.md) describe the embedded illustrations. The [Nunito typeface](https://github.com/google/fonts/tree/main/ofl/nunito) is embedded with its SIL Open Font License.
@@ -66,7 +82,9 @@ Results are stored in the browser. Anyone with access to that browser can view o
 
 With Node.js, Playwright and Google Chrome available, run `node tests/journey.cjs` from the repository root. This development check plays both languages in offline browser contexts, tests touch and keyboard controls, confirms scores, downloads and reimports reports, and writes temporary screenshots and a print sample to the ignored `tmp` directory. No development tools are needed to play.
 
-Run `node tests/market.cjs` to check the animated walk, turns in both directions, canopy selection, keyboard access, ten stalls, five display sizes, saved purchases, reduced motion, replay and receipt totals.
+Run `node tests/market.cjs` to check the animated walk, turns in both directions, canopy selection, keyboard access, ten stalls, five display sizes, a partially sorted orange stall, saved purchases, reduced motion, replay and receipt totals.
+
+Run `node tests/stalls.cjs` to play all three scoring outcomes at each of the ten stalls in both languages.
 
 Run `node tests/harbour.cjs` to check arrow steering, manual collection, pause, five display sizes and resuming a selected item.
 
