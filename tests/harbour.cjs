@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   const errors = [];
   p.on('pageerror', (err) => errors.push(err.message));
   p.setDefaultTimeout(6500);
+  await require('./skip-intro.cjs')(p);
   await p.goto(require('url').pathToFileURL(process.cwd() + '/index.html').href);
   const action = (a) => p.locator('[data-do="' + a + '"]:visible').last();
   for (const a of ['start', 'mini-2', 'begin', 'go']) await action(a).click();

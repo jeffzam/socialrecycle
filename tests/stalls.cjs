@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', (err) => {
     throw err;
   });
+  await require('./skip-intro.cjs')(p);
   await p.goto(require('url').pathToFileURL(process.cwd() + '/index.html').href);
   console.log(
     await p.evaluate(() => {

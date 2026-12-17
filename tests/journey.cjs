@@ -29,6 +29,7 @@ const { chromium } = require('playwright'),
         else await loc(a).click();
       },
       shot = (n) => p.screenshot({ path: 'tmp/' + n + (mt ? 'mt' : '') + '.jpg', quality: 85 });
+    await require('./skip-intro.cjs')(p);
     await p.goto(url);
     assert.deepEqual(
       await p.evaluate(() => tasks.filter((q) => !q.options).map((q) => q.key)),
@@ -59,7 +60,7 @@ const { chromium } = require('playwright'),
       return fs.readFileSync(await (await wait).path(), 'utf8');
     }
     for (let game = 0; game < 3; game++) {
-      const count = [3, 5, 8][game];
+      const count = [3, 4, 8][game];
       if (game) {
         await click('mini-' + game);
         if (game === 2) {
@@ -71,7 +72,11 @@ const { chromium } = require('playwright'),
         await click('begin');
         if (game === 2) await click('go');
       }
-      for (let i = 0; i < count; i++) {
+      if (game === 1) {
+        await shot('explore');
+        await require('./walkthrough.cjs')(p, click);
+      }
+      for (let i = 0; game !== 1 && i < count; i++) {
         if (!game) {
           if (i === 0) await shot('market');
           await click('directory');
@@ -136,7 +141,7 @@ const { chromium } = require('playwright'),
       await shot('end' + game);
       assert.deepEqual(
         await p.evaluate(() => [
-          isMonti(run) ? points(run) : total(run),
+          isTrail(run) ? condition(run) : isMonti(run) ? points(run) : total(run),
           run.answers.length,
           run.best,
           records.length,
@@ -144,16 +149,16 @@ const { chromium } = require('playwright'),
         ]),
         [
           [18, 3, 0, 1, 0],
-          [5, 5, 5, 2, 0],
+          [true, 4, 0, 2, 0],
           [7, 8, 5, 3, 0],
         ][game],
       );
       const file = await download('report');
       const data = JSON.parse(file);
       files.push(file);
-      assert.equal(data.version, game ? 1 : 3);
+      assert.equal(data.version, [3, 4, 1][game]);
       assert.equal(data.answers.length, count);
-      assert.equal(new Set(data.answers.map((a) => a.id ?? a.stall)).size, count);
+      assert.equal(new Set(data.answers.map((a) => a.id ?? a.stall ?? a.zone)).size, count);
       if (game) await p.locator('summary').click();
       else assert.equal(await p.locator('.purchase').count(), 3);
       if (!mt && game === 2)
@@ -179,7 +184,7 @@ const { chromium } = require('playwright'),
     await click('teacher');
     await shot('teacher');
     const csv = await download('csv');
-    assert.equal(csv.trim().split('\n').length, 17);
+    assert.equal(csv.trim().split('\n').length, 16);
     assert.ok(csv.includes(mt ? '8 tadamiet' : '8 tomatoes'));
     assert.ok(csv.includes(mt ? 'Bott wieħed lura' : 'One can returned'));
     await p.locator('#modal details').last().locator('summary').click();
@@ -190,13 +195,13 @@ const { chromium } = require('playwright'),
     await click('erase');
     const json = (s) => ({ name: 'report.json', mimeType: 'application/json', buffer: Buffer.from(s) });
     const combined = {
-      ...JSON.parse(files[1]),
+      ...JSON.parse(files[2]),
       uid: '1234567890123-abc',
       answers: [
         ...(await p.evaluate(() =>
-          gameIds(0).map((id) => ({ id, first: tasks[id].key, tries: 1, hint: false })),
+          [...gameIds(0), ...gameIds(1)].map((id) => ({ id, first: tasks[id].key, tries: 1, hint: false })),
         )),
-        ...files.slice(1).flatMap((f) => JSON.parse(f).answers),
+        ...files.slice(2).flatMap((f) => JSON.parse(f).answers),
       ],
     };
     const partial = { ...combined, uid: '1234567890123-bad', answers: combined.answers.slice(1, 6) };

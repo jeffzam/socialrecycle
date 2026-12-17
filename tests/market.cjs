@@ -7,6 +7,7 @@ const { chromium } = require('playwright'),
   const errors = [];
   p.on('pageerror', (err) => errors.push(err.message));
   p.setDefaultTimeout(5000);
+  await require('./skip-intro.cjs')(p);
   await p.goto(require('url').pathToFileURL(process.cwd() + '/index.html').href);
   const click = (a) =>
     p
