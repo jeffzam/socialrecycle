@@ -10,7 +10,7 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 | Mission | Tasks | Learning focus |
 | --- | ---: | --- |
-| Rabat market | 5 | Walk between three stalls, collect oranges, compare packaging, buy the right amount and carry peel to the correct collection point. |
+| Rabat Monti | 3 | Explore ten stalls, buy three products and compare the packaging choices on a receipt. |
 | Upper Barrakka Gardens | 5 | Compare lunch boxes over time, calculate savings, reuse a jar and sort lunch waste. |
 | Marsaxlokk harbour | 8 | Steer a luzzu, collect items and sort them by material and condition. |
 
@@ -18,11 +18,9 @@ Choose **EN** or **MT** from the globe menu. Select **Play** to choose any of th
 
 [Watch the market and harbour mini-games](market-preview.mp4) in a short silent gameplay recording.
 
-- Choose Lea or Sam to carry the basket for the entire game. Three stallholders serve the market. Your friend waits at the side. Select **Ask**, then **What do you think?** to hear a suggestion. Select **Thanks!** to return to shopping.
-- Tap the street to walk, hold **← / →** or **A / D**, or use the numbered stops to inspect the stalls. Walking costs no points.
-- Tap a product or its sign to walk over and collect it. You can also use **Pick up** or **Space** at the highlighted stall. With a keyboard, Tab and Enter activate individual controls.
-- Find the loose fruit first. Collect an orange from each of the three stalls to complete one scored task. Check marks show the stalls already visited.
-- Pick up the peel and take it to a collection point. Choose **Sort** or tap a destination. Use the same waste separation rules as at the picnic and harbour.
+- Choose who carries the shopping. Lea and Sam walk together between five stalls on each side of the street. They turn around at the end and walk back towards you. Browse for as long as you like.
+- Tap a coloured canopy or its label to stop at a table. **All stalls** opens a list of the ten stalls. Tab and Enter work throughout. With reduced motion enabled, the street stays still and all ten stalls are available through the list.
+- Choose one of three ways to carry the same product, or select **Keep walking** to leave empty-handed. Each stall sells once per visit. Your third purchase opens a receipt with the three items, points and reasons. **Explore again** starts a fresh visit with the stalls shuffled.
 
 ### Picnic Patrol
 
@@ -49,10 +47,10 @@ Use **Pause** or **Escape** to exit and save. With local storage enabled, the br
 ## Classroom assessment
 
 1. Ask pairs what they would throw away after eating an orange or drinking bottled juice. Invite them to predict how many containers a school week could use.
-2. Assign short anonymous codes to pupils. Each correct first answer earns 10 points, up to 50 points at the market, 50 at the picnic and 80 at the harbour. A mistake breaks the streak and the pupil corrects it before moving on. Asking the character for a hint is recorded separately and costs no points. The general sorting guide is available from Pause.
-3. Pupils receive one star for completing the game, two at 60% first-try accuracy and three at 85%. They can review answers, print a report and retry missed questions without changing the assessed result.
+2. Assign short anonymous codes to pupils. Every Monti purchase earns points. Single-use packaging earns 2, a new reusable bag, bottle or box earns 6, and reusing one from home earns 10. The maximum is 30. These classroom scores illustrate waste prevention. Ask how often pupils might reuse a new bag and what resources went into making it.
+3. At the picnic and harbour, each correct first answer earns 10 points, up to 50 and 80 respectively. A mistake breaks the streak and the pupil corrects it before moving on. Asking for a hint is recorded separately and costs no points. Pupils earn one star for completing the game, two at 60% first-try accuracy and three at 85%. They can retry missed questions without changing the assessed result. The sorting guide is available from Pause.
 4. On shared devices, open **Teacher** to see completed games. Across devices, pupils choose **Save report** and give the JSON file to the teacher using the school's usual file-sharing method. Select **Teacher → Import reports** and choose one or more files. Duplicate game IDs and malformed files are skipped. A saved game can also be downloaded again from its entry in the dashboard.
-5. The dashboard groups results by mission and highlights frequently missed questions. Each game counts separately. The missed-question count includes only games that covered that question. The teacher can import completed mini-game reports or earlier full 18-task reports. **Export CSV** gives one row per item with first choice, expected answer, number of attempts and hints. For a final check, ask for two ways to reduce waste when shopping, two benefits of reusing a lunch box, and separate destinations for a jar and its lid.
+5. The dashboard totals Monti points separately and shows each pupil’s receipt. For quizzes it highlights frequently missed questions. Only games covering a question count towards that question’s results. Earlier five-task market and full 18-task reports still work. **Export CSV** gives one row per item with points, packaging and feedback for purchases or first choice, expected answer, attempts and hints for quizzes. For a final check, ask for two ways to reduce waste when shopping, two benefits of reusing a lunch box, and separate destinations for a jar and its lid.
 
 Results are stored in the browser. Anyone with access to that browser can view or clear them. Use anonymous codes only. No account, analytics, external database or automatic transfer is involved. Keep a copy of reports before clearing browser data or changing devices. Private browsing and some local file configurations can limit persistence. These reports support formative assessment and can be edited by someone with the file.
 
@@ -68,7 +66,7 @@ Results are stored in the browser. Anyone with access to that browser can view o
 
 With Node.js, Playwright and Google Chrome available, run `node tests/journey.cjs` from the repository root. This development check plays both languages in offline browser contexts, tests touch and keyboard controls, confirms scores, downloads and reimports reports, and writes temporary screenshots and a print sample to the ignored `tmp` directory. No development tools are needed to play.
 
-Run `node tests/market.cjs` to check the animated walk, keyboard movement, tap-to-walk, pickup, pause during a reach and on-screen controls at five sizes.
+Run `node tests/market.cjs` to check the animated walk, turns in both directions, canopy selection, keyboard access, ten stalls, five display sizes, saved purchases, reduced motion, replay and receipt totals.
 
 Run `node tests/harbour.cjs` to check arrow steering, manual collection, pause, five display sizes and resuming a selected item.
 

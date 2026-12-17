@@ -52,44 +52,6 @@ const { chromium } = require('playwright'),
     await click('pick-sam');
     await p.fill('#code', 'Blue7');
     await click('begin');
-    await click('go');
-    // Use the visible route controls so that touch tests also walk to off-screen stalls.
-    async function shop(action) {
-      const spot = await p
-        .locator('.offer')
-        .evaluateAll((buttons, name) => buttons.findIndex((b) => b.dataset.do === name), action);
-      assert.ok(spot >= 0, 'Unknown stop ' + action);
-      await click('visit-' + spot);
-      await p.waitForFunction(
-        (j) => document.querySelectorAll('.offer')[j].classList.contains('nearest'),
-        spot,
-      );
-      await click('take');
-      await p.waitForFunction(() =>
-        ['idle', 'finished'].includes(document.querySelector('#market').dataset.action),
-      );
-    }
-    async function marketAnswer(i, wrong) {
-      const id = await p.evaluate(() => tasks.indexOf(current()));
-      if (id === 4) await shop('peel');
-      const k = await p.evaluate(() => current().key);
-      if (wrong) await shop('answer-' + (k + 1));
-      await shop('answer-' + k);
-      if (id === 0) {
-        assert.equal(await p.evaluate(() => run.orangeStops.length), 1);
-        await p.reload();
-        await click('start');
-        await click('mini-0');
-        await click('resume');
-        const fruit = await p
-          .locator('.offer:enabled')
-          .evaluateAll((nodes) => nodes.map((el) => el.dataset.do));
-        assert.equal(fruit.length, 2);
-        for (const f of fruit) await shop(f);
-        assert.deepEqual(await p.evaluate(() => run.orangeStops.slice().sort()), [0, 1, 2]);
-      }
-    }
-
     const files = [];
     async function download(a) {
       const wait = p.waitForEvent('download');
@@ -97,7 +59,7 @@ const { chromium } = require('playwright'),
       return fs.readFileSync(await (await wait).path(), 'utf8');
     }
     for (let game = 0; game < 3; game++) {
-      const count = [5, 5, 8][game];
+      const count = [3, 5, 8][game];
       if (game) {
         await click('mini-' + game);
         if (game === 2) {
@@ -111,13 +73,11 @@ const { chromium } = require('playwright'),
       }
       for (let i = 0; i < count; i++) {
         if (!game) {
-          assert.equal(await p.locator('#market').getAttribute('data-leader'), 'sam');
+          if (i === 0) await shot('market');
+          await click('directory');
+          await click('shop-' + [0, 4, 7][i]);
           if (!i) {
-            assert.equal(await p.locator('.seller').count(), 3);
-            await click('hint');
-            await click('opinion');
-            await shot('chat');
-            await click('thanks');
+            await shot('counter');
             await click('pause');
             await click('guide');
             await click('pause');
@@ -133,10 +93,11 @@ const { chromium } = require('playwright'),
             await click('start');
             await click('mini-0');
             await click('resume');
-            assert.equal(await p.evaluate(() => run.hint), true);
+
+            assert.equal(await p.evaluate(() => run.shop), 0);
           }
-          if (i === 2) await shot('market');
-          await marketAnswer(i, i === 1);
+          await click('buy-' + i);
+          continue;
         } else {
           if (game === 2) {
             assert.equal(await p.locator('.debris').count(), count - i);
@@ -164,25 +125,19 @@ const { chromium } = require('playwright'),
           else await click('answer-' + key);
         }
         await p.waitForSelector('.feedback.win');
-        if (i === 3 && !game) {
-          await p.reload();
-          await click('start');
-          await click('mini-0');
-          await click('resume');
-        }
         await click('next');
       }
       await shot('end' + game);
       assert.deepEqual(
         await p.evaluate(() => [
-          total(run),
+          isMonti(run) ? points(run) : total(run),
           run.answers.length,
           run.best,
           records.length,
           run.answers.filter((x) => x.hint).length,
         ]),
         [
-          [4, 5, 3, 1, 1],
+          [18, 3, 0, 1, 0],
           [5, 5, 5, 2, 0],
           [7, 8, 5, 3, 0],
         ][game],
@@ -191,8 +146,9 @@ const { chromium } = require('playwright'),
       const data = JSON.parse(file);
       files.push(file);
       assert.equal(data.answers.length, count);
-      assert.equal(new Set(data.answers.map((a) => a.id)).size, count);
-      await p.locator('summary').click();
+      assert.equal(new Set(data.answers.map((a) => a.id ?? a.stall)).size, count);
+      if (game) await p.locator('summary').click();
+      else assert.equal(await p.locator('.purchase').count(), 3);
       if (!mt && game === 2)
         await p.pdf({
           path: 'tmp/print.pdf',
@@ -215,7 +171,7 @@ const { chromium } = require('playwright'),
     const file = files[0];
     await click('teacher');
     await shot('teacher');
-    assert.equal((await download('csv')).trim().split('\n').length, 19);
+    assert.equal((await download('csv')).trim().split('\n').length, 17);
     await p.locator('#modal details').last().locator('summary').click();
     const copy = p.waitForEvent('download');
     await p.locator('[data-do^=savecopy]:visible').click();
@@ -224,15 +180,38 @@ const { chromium } = require('playwright'),
     await click('erase');
     const json = (s) => ({ name: 'report.json', mimeType: 'application/json', buffer: Buffer.from(s) });
     const combined = {
-      ...JSON.parse(file),
+      ...JSON.parse(files[1]),
       uid: '1234567890123-abc',
-      answers: files.flatMap((f) => JSON.parse(f).answers),
+      answers: [
+        ...(await p.evaluate(() =>
+          gameIds(0).map((id) => ({ id, first: tasks[id].key, tries: 1, hint: false })),
+        )),
+        ...files.slice(1).flatMap((f) => JSON.parse(f).answers),
+      ],
     };
     const partial = { ...combined, uid: '1234567890123-bad', answers: combined.answers.slice(1, 6) };
     await p.setInputFiles('#files', [
       ...files.map(json),
       json(JSON.stringify(combined)),
       json(JSON.stringify(partial)),
+      json(
+        JSON.stringify({
+          ...JSON.parse(file),
+          uid: '1234567890123-dup',
+          answers: Array(3).fill({ stall: 2, choice: 2 }),
+        }),
+      ),
+      json(
+        JSON.stringify({
+          ...JSON.parse(file),
+          uid: '1234567890123-bad2',
+          answers: [
+            { stall: 0, choice: 4 },
+            { stall: 1, choice: 1 },
+            { stall: 2, choice: 1 },
+          ],
+        }),
+      ),
       json(file),
       json('{}'),
       ...(report ? [json(report)] : []),

@@ -6,7 +6,7 @@ const { chromium } = require('playwright'),
     p = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
   const errors = [];
   p.on('pageerror', (err) => errors.push(err.message));
-  p.setDefaultTimeout(7500);
+  p.setDefaultTimeout(5000);
   await p.goto(require('url').pathToFileURL(process.cwd() + '/index.html').href);
   const click = (a) =>
     p
@@ -14,52 +14,43 @@ const { chromium } = require('playwright'),
       .last()
       .click();
   await click('start');
+  assert.equal(await p.locator('.gameDesc').count(), 3);
   await click('mini-0');
   await click('pick-lea');
   await click('begin');
-  await click('go');
-  await p.waitForSelector('[data-action=idle]');
-  const standby = await p.evaluate(() => run.street.friend);
-  await click('hint');
-  await p.waitForSelector('[data-talk=ask]');
-  await p.waitForFunction(() => run.street.friend !== 693);
-  await click('opinion');
-  await click('thanks');
-  await p.waitForFunction(() => run.street.friend === 693);
-  const initial = await p.evaluate(() => run.street.x);
-  await p.keyboard.down('ArrowLeft');
-  await p.waitForTimeout(540);
-  await p.keyboard.up('ArrowLeft');
-  await p.waitForSelector('[data-action=idle]');
-  assert.ok((await p.evaluate(() => run.street.x)) < initial - 55);
-  await p.mouse.click(1000, 510);
-  await p.waitForSelector('[data-action=walking]');
-  await p.waitForSelector('[data-action=idle]');
-  assert.equal(await p.evaluate(() => run.answers.length), 0);
-  assert.equal(await p.evaluate(() => run.street.friend), standby);
-  await p.mouse.click(580, 510);
-  await p.waitForSelector('[data-action=idle]');
-  const spot = await p.evaluate(() => run.options.indexOf(0));
-  await click('visit-' + spot);
-  await p.waitForTimeout(600);
-  await p.waitForSelector('[data-action=idle]');
-  await p.locator(':focus').evaluateAll((nodes) => nodes.forEach((n) => n.blur()));
-  await p.keyboard.press('Space');
-  await p.waitForSelector('[data-action=reaching]');
+  const time = () => p.evaluate(() => run.time);
+  const start = await time();
+  await p.waitForTimeout(380);
+  assert.ok((await time()) > start);
+  const layout = await p.evaluate(() => run.layout);
+  assert.equal(new Set(layout).size, 10);
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(1200);
-  assert.equal(await p.evaluate(() => run.answers.length), 0);
-  assert.ok(await p.locator('dialog').isVisible());
+  const paused = await time();
+  await p.waitForTimeout(300);
+  assert.equal(await time(), paused);
   await click('close');
-  await p.waitForSelector('[data-do^=fruit]');
-  assert.equal(await p.evaluate(() => run.orangeStops.length), 1);
-  const target = await p.locator('.offer:enabled').first().getAttribute('data-do');
-  await click('visit-' + target.split('-')[1]);
-  await p.waitForTimeout(600);
-  await p.waitForSelector('[data-action=idle]');
-  await click(target);
-  await p.waitForSelector('[data-action=lifting]');
-  await p.waitForFunction(() => run.orangeStops.length === 2);
+  // Hit the cloth itself away from the product tag.
+  await p.mouse.click(75, 180);
+  await p.waitForSelector('.counter');
+  assert.equal(await p.evaluate(() => run.shop), layout[0]);
+  await click('leave');
+  for (let i = 0; i < 5; i++) {
+    await p.evaluate((i) => (run.time = i * 5 + 0.4), i);
+    await p.waitForSelector('[data-do="shop-' + layout[i * 2] + '"]:visible');
+    assert.deepEqual(
+      await p.locator('.roofTag:visible').evaluateAll((nodes) => nodes.map((el) => el.dataset.do)),
+      layout.slice(i * 2, i * 2 + 2).map((id) => 'shop-' + id),
+    );
+  }
+  await p.evaluate(() => (run.time = 21.8));
+  await p.waitForSelector('canvas[data-direction=return]');
+  await p.evaluate(() => (run.time = 43.8));
+  await p.waitForSelector('canvas[data-direction=out]');
+  assert.equal(await p.evaluate(() => run.answers.length), 0);
+  await p.locator('.roofTag:visible').last().focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(() => run.shop), layout[1]);
+  const frozen = await time();
   for (const [width, height] of [
     [320, 568],
     [844, 390],
@@ -68,20 +59,64 @@ const { chromium } = require('playwright'),
     [1366, 768],
   ]) {
     await p.setViewportSize({ width, height });
-    await p.waitForTimeout(170);
-    await p.screenshot({ path: 'tmp/phone' + width + '.jpg', quality: 86 });
+    await p.waitForTimeout(150);
     const clipped = await p.evaluate(() =>
-      [...document.querySelectorAll('.marketControls button')].some((b) => {
-        let r = b.getBoundingClientRect();
-        return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight;
+      [...document.querySelectorAll('#monti button')].some((b) => {
+        const r = b.getBoundingClientRect();
+        return (
+          r.left < 0 ||
+          r.right > innerWidth ||
+          r.bottom > innerHeight ||
+          r.top < 0 ||
+          !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        );
       }),
     );
     assert.equal(clipped, false, 'Controls clipped at ' + width);
   }
+  assert.equal(await time(), frozen);
+  await click('buy-2');
+  await click('directory');
+  assert.equal(await p.locator('.stallsList button').count(), 10);
+  assert.equal(await p.locator('.stallsList button:disabled').count(), 1);
+  await click('shop-' + layout[3]);
+  await click('buy-2');
+  await p.reload();
+  await click('start');
+  await click('mini-0');
+  await click('resume');
+  assert.equal(await p.evaluate(() => run.answers.length), 2);
+  await click('directory');
+  await click('shop-' + layout[7]);
+  await click('buy-2');
+  assert.equal(await p.locator('.purchase').count(), 3);
+  assert.equal(await p.innerText('.sum b'), '30 / 30');
+  await click('again');
+  await click('pick-sam');
+  await click('begin');
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.waitForTimeout(150);
+  const still = await time();
+  for (let i = 0; i < 10; i++) {
+    await click('directory');
+    await click('shop-' + i);
+    assert.equal(await p.locator('.bargain').count(), 3);
+    await click('leave');
+  }
+  assert.equal(await time(), still);
+  for (const id of [3, 4, 5]) {
+    await click('directory');
+    await click('shop-' + id);
+    await click('buy-0');
+  }
+  assert.equal(await p.innerText('.sum b'), '6 / 30');
+  await click('home');
+  await click('teacher');
+  assert.match(await p.innerText('#modal'), /36 \/ 60/);
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('PASS animated controls');
+  console.log('PASS Monti walk, turns, canopies, ten shops, resume, replay and receipt');
 })().catch((err) => {
-  console.log(err);
+  console.error(err);
   process.exit(1);
 });
